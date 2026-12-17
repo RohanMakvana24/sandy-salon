@@ -504,11 +504,11 @@ export function createBarberChairAssembly(
   calfPad.position.set(0, -0.18, 0.12);
   legrestGroup.add(calfPad);
 
-  // Cast-Chrome Ribbed Footrest Deck Plate (Grounded near floor at y ~ 0.12)
+  // Cast-Chrome Ribbed Footrest Deck Plate (Ergonomic shoe height y ~ 0.255)
   const footplateGeo = trackGeo(createRoundedBoxGeometry(0.68, 0.042, 0.34, 0.04, 0.012));
   const footplate = enableShadow(new THREE.Mesh(footplateGeo, polishedChromeMat));
   footplate.rotation.x = 0.08;
-  footplate.position.set(0, -0.58, 0.42);
+  footplate.position.set(0, -0.49, 0.42);
   legrestGroup.add(footplate);
 
   // Non-Slip Olive & Gunmetal Tread Ribs on Footrest
@@ -517,14 +517,14 @@ export function createBarberChairAssembly(
     const treadMat = r === 0 ? mutedOliveAnodizedMat : darkGunmetalMat;
     const tread = new THREE.Mesh(treadGeo, treadMat);
     tread.rotation.x = 0.08;
-    tread.position.set(0, -0.556 - r * 0.004, 0.42 + r * 0.048);
+    tread.position.set(0, -0.466 - r * 0.004, 0.42 + r * 0.048);
     legrestGroup.add(tread);
   }
 
-  // Forward Chrome Peg-Leg Support under Footrest
-  const frontPegGeo = trackGeo(new THREE.CylinderGeometry(0.018, 0.028, 0.14, 20));
+  // Forward Chrome Peg-Leg Support reaching cleanly to platform surface (y = 0)
+  const frontPegGeo = trackGeo(new THREE.CylinderGeometry(0.018, 0.028, 0.24, 20));
   const frontPeg = enableShadow(new THREE.Mesh(frontPegGeo, polishedChromeMat));
-  frontPeg.position.set(0, -0.66, 0.52);
+  frontPeg.position.set(0, -0.61, 0.52);
   legrestGroup.add(frontPeg);
 
   // ============================================================================
@@ -534,37 +534,8 @@ export function createBarberChairAssembly(
   chairGroup.add(clientRig.lowerBodyGroup);
   reclinePivot.add(clientRig.upperBodyGroup);
 
-  // ============================================================================
-  // 7. SUBTLE ARCHITECTURAL STUDIO BACKDROP HALO RING (Framed Behind Chair)
-  // ============================================================================
   const floatingAccentsGroup = new THREE.Group();
-  floatingAccentsGroup.position.set(0, 1.02, -0.78);
   rootGroup.add(floatingAccentsGroup);
-
-  // Subtle Vertical Architectural Halo Ring Behind the Chair Silhouette
-  const haloRing1Geo = trackGeo(new THREE.TorusGeometry(1.18, 0.004, 12, 96));
-  const haloRing1 = new THREE.Mesh(haloRing1Geo, mutedOliveAnodizedMat);
-  floatingAccentsGroup.add(haloRing1);
-
-  const haloRing2Geo = trackGeo(new THREE.TorusGeometry(1.32, 0.0025, 12, 96));
-  const haloRing2 = new THREE.Mesh(haloRing2Geo, warmChampagneTrimMat);
-  floatingAccentsGroup.add(haloRing2);
-
-  // Subtle Floating Metallic Calibration Nodes around the Backdrop Halo
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2 + 0.35;
-    const nodeGeo = trackGeo(new THREE.OctahedronGeometry(0.018, 0));
-    const nodeMesh = new THREE.Mesh(
-      nodeGeo,
-      i % 2 === 0 ? warmChampagneTrimMat : mutedOliveAnodizedMat
-    );
-    nodeMesh.position.set(
-      Math.cos(angle) * 1.32,
-      Math.sin(angle) * 1.32,
-      0
-    );
-    floatingAccentsGroup.add(nodeMesh);
-  }
 
   return {
     rootGroup,

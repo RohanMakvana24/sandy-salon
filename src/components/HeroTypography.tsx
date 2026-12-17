@@ -14,7 +14,7 @@ export const HeroTypography: React.FC<HeroTypographyProps> = React.memo(({
     <div className="relative z-10 flex flex-col justify-center max-w-xl lg:max-w-[580px]">
       {/* Small Eyebrow Label */}
       <div className="js-hero-eyebrow flex items-center gap-3 mb-3 sm:mb-5">
-        <span className="text-[11px] sm:text-xs font-semibold tracking-[0.22em] uppercase text-[#989B74]">
+        <span className="text-[11px] sm:text-xs font-semibold tracking-[0.22em] uppercase text-[#E8DDC8]/80">
           {HERO_COPY.eyebrow}
         </span>
       </div>
@@ -28,16 +28,21 @@ export const HeroTypography: React.FC<HeroTypographyProps> = React.memo(({
         }}
       >
         <span className="block overflow-hidden pb-0.5 sm:pb-1">
-          <span className="js-hero-line-inner block text-[#E8DDC8]">
+          <span
+            className="js-hero-line-inner block text-[#F3ECE0]"
+            style={{
+              textShadow: '0 6px 28px rgba(0, 0, 0, 0.65)',
+            }}
+          >
             {HERO_COPY.headlineLine1}
           </span>
         </span>
         <span className="block overflow-hidden pb-1">
           <span
-            className="js-hero-line-inner block text-[#989B74]"
+            className="js-hero-line-inner block text-[#8F9369]"
             style={{
               textShadow:
-                '0 4px 24px rgba(119, 121, 91, 0.25), -1px 2px 0 rgba(20, 21, 16, 0.85)',
+                '0 6px 28px rgba(0, 0, 0, 0.72), 0 2px 18px rgba(119, 121, 91, 0.28)',
             }}
           >
             {HERO_COPY.headlineLine2}
@@ -46,7 +51,12 @@ export const HeroTypography: React.FC<HeroTypographyProps> = React.memo(({
       </h1>
 
       {/* Supporting Editorial Description */}
-      <p className="js-hero-description text-sm sm:text-base lg:text-[18px] leading-[1.6] text-[#E8DDC8]/78 font-normal max-w-[46ch] mb-6 sm:mb-9">
+      <p
+        className="js-hero-description text-sm sm:text-base lg:text-[18px] leading-[1.6] text-[#E8DDC8]/85 font-normal max-w-[44ch] mb-6 sm:mb-9"
+        style={{
+          textShadow: '0 2px 16px rgba(0, 0, 0, 0.75)',
+        }}
+      >
         {HERO_COPY.description}
       </p>
 

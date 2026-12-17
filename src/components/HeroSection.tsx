@@ -170,7 +170,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const pointerPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const isPointerDirtyRef = useRef(false);
   const isScrollDirtyRef = useRef(false);
-  const spotlightElRef = useRef<HTMLDivElement | null>(null);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -178,10 +177,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     const normX = clampNormalized(((e.clientX - rect.left) / rect.width) * 2 - 1);
     const normY = clampNormalized(((e.clientY - rect.top) / rect.height) * 2 - 1);
     pointerPosRef.current = { x: normX, y: normY };
-
-    if (spotlightElRef.current) {
-      spotlightElRef.current.style.transform = `translate3d(${normX * -18}px, ${normY * -14}px, 0)`;
-    }
 
     if (!isPointerDirtyRef.current) {
       isPointerDirtyRef.current = true;
@@ -194,9 +189,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   const handlePointerLeave = () => {
     pointerPosRef.current = { x: 0, y: 0 };
-    if (spotlightElRef.current) {
-      spotlightElRef.current.style.transform = 'translate3d(0px, 0px, 0)';
-    }
     setPointer({ x: 0, y: 0 });
   };
 
@@ -224,33 +216,47 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       aria-label="The Art of Precision — 3D Luxury Grooming Studio"
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative w-full min-h-screen bg-[#171819] pt-[74px] sm:pt-[98px] lg:pt-[112px] flex flex-col justify-between overflow-hidden"
+      className="relative w-full min-h-screen bg-[#101113] pt-[74px] sm:pt-[98px] lg:pt-[112px] flex flex-col justify-between overflow-hidden"
     >
-      {/* Studio Ambient Lighting Backdrop & Subtle Parallax Glow (No Box Grid Lines) */}
-      <div
-        ref={bgGlowRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        {/* Overhead Warm Studio Spotlight Pool behind the 3D Chair */}
+      {/* Full-Bleed Real-Time 3D Salon Studio Canvas (Stacked cleanly on <lg, Full-Bleed on lg+) */}
+      <div className="order-2 lg:order-none relative lg:absolute lg:inset-0 z-0 w-full h-[430px] sm:h-[510px] lg:h-full">
+        <BarberChairScene
+          pointerX={pointer.x}
+          pointerY={pointer.y}
+          scrollProgress={scrollProgress}
+          entranceProgress={entranceProgress}
+          activePreset={activePreset}
+          isMobile={isMobile}
+        />
+
+        {/* Subtle Atmospheric Dark Scrim on Left for Text Legibility (Desktop Full-Bleed) */}
         <div
-          ref={spotlightElRef}
-          className="absolute top-[10%] right-[2%] lg:right-[8%] w-[360px] sm:w-[580px] h-[360px] sm:h-[580px] rounded-full transition-transform duration-500 ease-out will-change-transform"
+          ref={bgGlowRef}
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute inset-0 z-[1]"
           style={{
-            transform: `translate3d(${pointer.x * -18}px, ${pointer.y * -14}px, 0)`,
             background:
-              'radial-gradient(circle, rgba(232, 221, 200, 0.075) 0%, rgba(119, 121, 91, 0.065) 42%, transparent 72%)',
-            filter: 'blur(26px)',
+              'linear-gradient(90deg, rgba(12, 13, 15, 0.86) 0%, rgba(12, 13, 15, 0.72) 32%, rgba(12, 13, 15, 0.28) 54%, rgba(12, 13, 15, 0.04) 72%, rgba(12, 13, 15, 0.22) 100%)',
+          }}
+        />
+
+        {/* Subtle Top/Bottom Studio Edge Vignette */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute inset-0 z-[1]"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(12, 13, 15, 0.55) 0%, rgba(12, 13, 15, 0) 18%, rgba(12, 13, 15, 0) 82%, rgba(12, 13, 15, 0.65) 100%)',
           }}
         />
       </div>
 
-      {/* Main Split Desktop / Balanced Stacked Mobile Hero Content Grid */}
-      <div className="relative z-10 w-full max-w-[1380px] mx-auto flex-1 px-5 sm:px-8 lg:px-14 py-4 sm:py-6 lg:py-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-4 sm:gap-6 lg:gap-8">
-        {/* LEFT COLUMN: Editorial Typography & CTAs */}
+      {/* Main Two-Column Hero Content Layer */}
+      <div className="order-1 lg:order-none relative z-10 w-full max-w-[1380px] mx-auto lg:flex-1 px-5 sm:px-8 lg:px-14 pt-4 pb-2 sm:py-6 lg:py-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-4 lg:gap-8 pointer-events-none">
+        {/* LEFT COLUMN: Editorial Typography, CTAs & Studio Camera Controls */}
         <div
           ref={typographyColRef}
-          className="lg:col-span-6 xl:col-span-5 order-1"
+          className="lg:col-span-6 xl:col-span-5 pointer-events-auto"
         >
           <HeroTypography
             onBookExperience={onBookExperience}
@@ -259,22 +265,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             onChangePreset={setActivePreset}
           />
         </div>
-
-        {/* RIGHT / CENTER COLUMN: Interactive 3D Barber Chair Studio */}
-        <div className="lg:col-span-6 xl:col-span-7 order-2 relative w-full h-[330px] sm:h-[440px] lg:h-[580px] flex items-center justify-center">
-          <BarberChairScene
-            pointerX={pointer.x}
-            pointerY={pointer.y}
-            scrollProgress={scrollProgress}
-            entranceProgress={entranceProgress}
-            activePreset={activePreset}
-            isMobile={isMobile}
-          />
-        </div>
       </div>
 
       {/* Bottom Minimal Scroll Indicator */}
-      <ScrollIndicator onScrollDown={handleScrollDown} />
+      <div className="order-3 lg:order-none relative z-10">
+        <ScrollIndicator onScrollDown={handleScrollDown} />
+      </div>
     </section>
   );
 };

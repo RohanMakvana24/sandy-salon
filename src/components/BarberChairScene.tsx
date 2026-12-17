@@ -1,8 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createStudioLighting } from './StudioLighting';
 import { createBarberChairAssembly } from './BarberChairModel';
+import { createHeroPlatformAndFloor } from './hero-3d/HeroPlatformAndFloor';
+import { createHeroSalonEnvironment } from './hero-3d/HeroSalonEnvironment';
 import {
   ChairViewPreset,
   computeTargetChairPose,
@@ -20,7 +26,7 @@ export interface BarberChairSceneProps {
   glbModelUrl?: string;
 }
 
-const _lookTarget = new THREE.Vector3(0, 0.92, 0);
+const _lookTarget = new THREE.Vector3(-1.04, 1.16, -0.18);
 
 export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
   pointerX,
@@ -34,7 +40,6 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const [webglSupported, setWebglSupported] = useState<boolean>(true);
 
-  // Store live interactive parameters in a ref so React updates never tear down the WebGL context
   const liveParamsRef = useRef({
     pointerX,
     pointerY,
@@ -82,7 +87,7 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: !isSoftwareGl,
-        alpha: true,
+        alpha: false,
         preserveDrawingBuffer: true,
         powerPreference: 'high-performance',
       });
@@ -91,13 +96,14 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
       return;
     }
 
+    renderer.setClearColor(0x101113, 1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.16;
-    const isMobileDevice = typeof window !== 'undefined' && window.innerWidth < 1024;
+    renderer.toneMappingExposure = 1.08;
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 1024;
     const targetDpr = isSoftwareGl
       ? 1
-      : isMobileDevice
+      : isMobileViewport
       ? Math.min(window.devicePixelRatio || 1, 1.25)
       : Math.min(window.devicePixelRatio || 1, 1.75);
     renderer.setPixelRatio(targetDpr);
@@ -116,25 +122,67 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
       34,
       initialWidth / initialHeight,
       0.1,
-      35
+      40
     );
-    camera.position.set(0, 1.48, 4.45);
+    const initialPose = computeTargetChairPose({
+      pointerX: 0,
+      pointerY: 0,
+      scrollProgress: 0,
+      isMobile: isMobileViewport,
+      preset: 'signature',
+    });
+    camera.position.set(initialPose.cameraX, initialPose.cameraY, initialPose.cameraZ);
+    _lookTarget.set(
+      initialPose.lookTargetX,
+      initialPose.lookTargetY,
+      initialPose.lookTargetZ
+    );
     camera.lookAt(_lookTarget);
 
-    // 3. Build Studio Lighting & Procedural Luxury Barber Chair Assembly
-    const studioLighting = createStudioLighting(scene, renderer, isSoftwareGl);
+    // 3. Build Lighting, Luxury Platform/Marble Floor, Architectural Studio & Barber Chair
+    const studioLighting = createStudioLighting(
+      scene,
+      renderer,
+      isSoftwareGl,
+      isMobileViewport
+    );
+    const platformAndFloor = createHeroPlatformAndFloor(
+      renderer,
+      isSoftwareGl,
+      isMobileViewport
+    );
+    scene.add(platformAndFloor.group);
+
+    const salonEnvironment = createHeroSalonEnvironment(
+      renderer,
+      isSoftwareGl,
+      isMobileViewport
+    );
+    scene.add(salonEnvironment.group);
+
+    let isDisposed = false;
+    let composer: EffectComposer | null = null;
+    let bloomPass: UnrealBloomPass | null = null;
+
+    const renderScene = () => {
+      if (composer && !isSoftwareGl) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
+    };
+
     const chairAssembly = createBarberChairAssembly(
       renderer,
       isSoftwareGl,
       () => {
         if (!isDisposed) {
-          renderer.render(scene, camera);
+          renderScene();
         }
       }
     );
     scene.add(chairAssembly.rootGroup);
 
-    // Optional production .glb override if a valid URL is provided
     if (glbModelUrl) {
       const loader = new GLTFLoader();
       loader.load(
@@ -144,45 +192,76 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
           chairAssembly.chairGroup.add(gltf.scene);
         },
         undefined,
-        () => {
-          // Keep procedural luxury barber chair if external GLB fails
-        }
+        () => {}
       );
+    }
+
+    // 4. Controlled Selective Bloom Composer (Desktop Hardware GPUs Only)
+    if (!isSoftwareGl && !isMobileViewport) {
+      composer = new EffectComposer(renderer);
+      const renderPass = new RenderPass(scene, camera);
+      composer.addPass(renderPass);
+
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(
+          Math.max(1, Math.floor(initialWidth * 0.5)),
+          Math.max(1, Math.floor(initialHeight * 0.5))
+        ),
+        0.30, // Subtle warm glow strength
+        0.44, // Soft radius
+        0.86  // High threshold: only emissive halo, LED rings, and lamp glow
+      );
+      composer.addPass(bloomPass);
+
+      const outputPass = new OutputPass();
+      composer.addPass(outputPass);
     }
 
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
     }
 
-    // 4. WebGL Context Loss Recovery
+    // 5. WebGL Context Loss Recovery
     const handleContextLost = (e: Event) => {
       e.preventDefault();
     };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
 
-    // 5. Responsive Resize Handler
+    // 6. Responsive Resize Handler
     const handleResize = () => {
-      if (!container) return;
+      if (!container || isDisposed) return;
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      renderer.render(scene, camera);
+      if (composer) {
+        composer.setSize(w, h);
+      }
+      if (bloomPass) {
+        bloomPass.resolution.set(
+          Math.max(1, Math.floor(w * 0.5)),
+          Math.max(1, Math.floor(h * 0.5))
+        );
+      }
+      renderScene();
     };
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
     window.addEventListener('resize', handleResize);
 
-    // 6. Damped Kinematic State & Lossless Animation Loop
+    // 7. Damped Kinematic State & Animation Loop
     const currentPose = {
-      chairRotY: BASE_CHAIR_ROT_Y - 0.35,
+      chairRotY: BASE_CHAIR_ROT_Y - 0.16,
       chairRotX: 0,
-      cameraX: 0,
-      cameraY: 1.62,
-      cameraZ: 4.95,
-      spotlightX: 2.2,
-      spotlightY: 4.6,
+      cameraX: initialPose.cameraX,
+      cameraY: initialPose.cameraY,
+      cameraZ: initialPose.cameraZ + 0.35,
+      lookTargetX: initialPose.lookTargetX,
+      lookTargetY: initialPose.lookTargetY,
+      lookTargetZ: initialPose.lookTargetZ,
+      spotlightX: initialPose.spotlightX,
+      spotlightY: initialPose.spotlightY,
       reclineAngle: 0.18,
     };
 
@@ -191,7 +270,6 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let frameId = 0;
-    let isDisposed = false;
     let lastTimeSec = performance.now() * 0.001;
     const startTimeSec = lastTimeSec;
 
@@ -260,102 +338,59 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
         preset: params.activePreset,
       });
 
-      const dampLambda = prefersReducedMotion ? 25 : 6.5;
+      const dampLambda = prefersReducedMotion ? 25 : 6.2;
 
-      currentPose.chairRotY = dampValue(
-        currentPose.chairRotY,
-        target.chairRotY,
-        dampLambda,
-        dt
-      );
-      currentPose.chairRotX = dampValue(
-        currentPose.chairRotX,
-        target.chairRotX,
-        dampLambda,
-        dt
-      );
-      currentPose.cameraX = dampValue(
-        currentPose.cameraX,
-        target.cameraX,
-        dampLambda,
-        dt
-      );
-      currentPose.cameraY = dampValue(
-        currentPose.cameraY,
-        target.cameraY,
-        dampLambda,
-        dt
-      );
-      currentPose.cameraZ = dampValue(
-        currentPose.cameraZ,
-        target.cameraZ,
-        dampLambda,
-        dt
-      );
-      currentPose.spotlightX = dampValue(
-        currentPose.spotlightX,
-        target.spotlightX,
-        dampLambda,
-        dt
-      );
-      currentPose.spotlightY = dampValue(
-        currentPose.spotlightY,
-        target.spotlightY,
-        dampLambda,
-        dt
-      );
-      currentPose.reclineAngle = dampValue(
-        currentPose.reclineAngle,
-        target.reclineAngle,
-        dampLambda,
-        dt
-      );
+      currentPose.chairRotY = dampValue(currentPose.chairRotY, target.chairRotY, dampLambda, dt);
+      currentPose.chairRotX = dampValue(currentPose.chairRotX, target.chairRotX, dampLambda, dt);
+      currentPose.cameraX = dampValue(currentPose.cameraX, target.cameraX, dampLambda, dt);
+      currentPose.cameraY = dampValue(currentPose.cameraY, target.cameraY, dampLambda, dt);
+      currentPose.cameraZ = dampValue(currentPose.cameraZ, target.cameraZ, dampLambda, dt);
+      currentPose.lookTargetX = dampValue(currentPose.lookTargetX, target.lookTargetX, dampLambda, dt);
+      currentPose.lookTargetY = dampValue(currentPose.lookTargetY, target.lookTargetY, dampLambda, dt);
+      currentPose.lookTargetZ = dampValue(currentPose.lookTargetZ, target.lookTargetZ, dampLambda, dt);
+      currentPose.spotlightX = dampValue(currentPose.spotlightX, target.spotlightX, dampLambda, dt);
+      currentPose.spotlightY = dampValue(currentPose.spotlightY, target.spotlightY, dampLambda, dt);
+      currentPose.reclineAngle = dampValue(currentPose.reclineAngle, target.reclineAngle, dampLambda, dt);
 
       // Apply smooth chair orientation & backrest recline
       chairAssembly.chairGroup.rotation.y = currentPose.chairRotY;
       chairAssembly.chairGroup.rotation.x = currentPose.chairRotX;
       chairAssembly.reclinePivot.rotation.x = -currentPose.reclineAngle;
 
-      // Subtle lifelike breathing & head gaze tracking for the seated gentleman
-      if (!prefersReducedMotion) {
-        const breathWave = Math.sin(elapsed * 2.1);
-        chairAssembly.clientRig.chestBreathGroup.scale.set(
-          1 + breathWave * 0.008,
-          1 + breathWave * 0.006,
-          1 + breathWave * 0.018
-        );
-        chairAssembly.clientRig.headGroup.rotation.y =
-          params.pointerX * 0.14 + Math.sin(elapsed * 0.85) * 0.025;
-        chairAssembly.clientRig.headGroup.rotation.x =
-          0.02 -
-          (currentPose.reclineAngle - 0.18) * 0.35 -
-          params.pointerY * 0.06;
-      }
+      // Sync seated gentleman's spine, arms, hands, fingers & breathing with chair recline
+      chairAssembly.clientRig.updatePose({
+        reclineAngle: currentPose.reclineAngle,
+        elapsed,
+        pointerX: params.pointerX,
+        pointerY: params.pointerY,
+        reducedMotion: prefersReducedMotion,
+      });
 
-      // Subtle backdrop architectural halo ring parallax
-      if (!prefersReducedMotion) {
-        chairAssembly.floatingAccentsGroup.rotation.z = elapsed * 0.08;
-        chairAssembly.floatingAccentsGroup.rotation.y =
-          currentPose.chairRotY * 0.18;
-        chairAssembly.floatingAccentsGroup.position.x =
-          -currentPose.cameraX * 0.45;
-      }
-
-      // Entrance illumination & camera emergence
+      // Entrance reveal for lights, halo, LED rings, and environment animations
       const entrance = Math.max(0.15, Math.min(1, params.entranceProgress));
-      studioLighting.keySpotLight.intensity = 32 * entrance;
-      studioLighting.oliveRimLight.intensity = 24 * entrance;
-      studioLighting.keySpotLight.position.x = currentPose.spotlightX;
+      studioLighting.setReveal(entrance);
+      platformAndFloor.setReveal(entrance);
+      salonEnvironment.setReveal(entrance);
+      salonEnvironment.update(elapsed, params.pointerX, params.pointerY, prefersReducedMotion);
+
+      // Subtle dynamic lighting response
+      studioLighting.keySpotLight.position.x =
+        currentPose.spotlightX + (prefersReducedMotion ? 0 : Math.sin(elapsed * 0.6) * 0.08);
       studioLighting.keySpotLight.position.y = currentPose.spotlightY;
 
       camera.position.set(
         currentPose.cameraX,
         currentPose.cameraY,
-        currentPose.cameraZ + (1 - entrance) * 0.55
+        currentPose.cameraZ + (1 - entrance) * 0.45
+      );
+      _lookTarget.set(
+        currentPose.lookTargetX,
+        currentPose.lookTargetY,
+        currentPose.lookTargetZ
       );
       camera.lookAt(_lookTarget);
 
-      renderer.render(scene, camera);
+      renderScene();
 
       if (isSoftwareGl) {
         afterDraw(tick);
@@ -378,7 +413,10 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
         'webglcontextlost',
         handleContextLost
       );
+      composer?.dispose();
       studioLighting.dispose();
+      platformAndFloor.dispose();
+      salonEnvironment.dispose();
       chairAssembly.dispose();
       renderer.dispose();
     };
@@ -388,7 +426,7 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
     return (
       <div
         data-testid="chair-webgl-fallback"
-        className="w-full h-full flex flex-col items-center justify-center p-8 rounded-2xl border border-[#77795B]/30 bg-[#171819]"
+        className="w-full h-full flex flex-col items-center justify-center p-8 bg-[#121315]"
       >
         <p className="text-xs uppercase tracking-[0.2em] text-[#989B74] mb-2">
           Sandy Men&apos;s Salon Studio
@@ -405,7 +443,6 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
 
   return (
     <div className="relative w-full h-full select-none">
-      {/* Isolated WebGL Canvas Mount Container */}
       <div
         ref={canvasMountRef}
         data-testid="barber-chair-canvas"

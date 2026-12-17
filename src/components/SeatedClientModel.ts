@@ -6,6 +6,13 @@ export interface SeatedClientRig {
   upperBodyGroup: THREE.Group;
   chestBreathGroup: THREE.Group;
   headGroup: THREE.Group;
+  updatePose: (params: {
+    reclineAngle: number;
+    elapsed: number;
+    pointerX: number;
+    pointerY: number;
+    reducedMotion: boolean;
+  }) => void;
   dispose: () => void;
 }
 
@@ -27,8 +34,14 @@ function aimBoneWorld(
   bone.getWorldPosition(p0);
   childBone.getWorldPosition(p1);
 
-  const curDir = p1.sub(p0).normalize();
-  const desired = targetWorldDir.clone().normalize();
+  const curDir = p1.sub(p0);
+  if (curDir.lengthSq() < 1e-8) return;
+  curDir.normalize();
+
+  const desired = targetWorldDir.clone();
+  if (desired.lengthSq() < 1e-8) return;
+  desired.normalize();
+
   const rotWorld = new THREE.Quaternion().setFromUnitVectors(curDir, desired);
 
   const parentQuat = new THREE.Quaternion();
@@ -44,9 +57,39 @@ function aimBoneWorld(
 }
 
 /**
- * Recolors the embedded suit/footwear/headwear texture on a 2D canvas so any pink/magenta
- * garment pixels become bespoke Charcoal-Black (#1d1f21) & Muted Olive Green (#77795B)
- * while preserving every real fabric wrinkle, button, stitch, and white dress shirt collar.
+ * Orients `bone` in world space using explicit Y (along-bone) and Z (palm/up) axes.
+ */
+function orientBoneBasisWorld(
+  root: THREE.Object3D,
+  bone: THREE.Object3D | undefined,
+  yDir: THREE.Vector3,
+  zDir: THREE.Vector3
+): void {
+  if (!bone) return;
+  root.updateMatrixWorld(true);
+
+  const y = yDir.clone().normalize();
+  const zOrtho = zDir
+    .clone()
+    .sub(y.clone().multiplyScalar(zDir.dot(y)))
+    .normalize();
+  const x = new THREE.Vector3().crossVectors(y, zOrtho).normalize();
+
+  const basisMatrix = new THREE.Matrix4().makeBasis(x, y, zOrtho);
+  const targetWorldQuat = new THREE.Quaternion().setFromRotationMatrix(basisMatrix);
+
+  const parentQuat = new THREE.Quaternion();
+  if (bone.parent) {
+    bone.parent.getWorldQuaternion(parentQuat);
+  }
+  bone.quaternion.copy(parentQuat.invert().multiply(targetWorldQuat));
+  root.updateMatrixWorld(true);
+}
+
+/**
+ * Recolors the embedded suit/footwear/headwear texture on a 2D canvas so garment
+ * pixels match Sandy Men's Salon palette (Charcoal-Black, Muted Olive #77795B, Warm Ivory #E8DDC8)
+ * while preserving every real fabric wrinkle, button, stitch, and shirt collar.
  */
 function recolorGarmentTextureToBrandPalette(
   origTex: THREE.Texture,
@@ -74,14 +117,14 @@ function recolorGarmentTextureToBrandPalette(
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
     if (mode === 'headwear') {
-      // Dark espresso hair & charcoal-olive hat trim
-      if (g > r && g > b) {
-        const scale = 0.35 + lum * 0.75;
-        data[i] = Math.min(255, Math.floor(119 * scale));
+      // Muted Olive Fedora Hat with deep espresso-charcoal hatband/hair
+      if (g >= r * 0.9 && lum > 0.14) {
+        const scale = 0.42 + lum * 0.72;
+        data[i] = Math.min(255, Math.floor(118 * scale));
         data[i + 1] = Math.min(255, Math.floor(121 * scale));
-        data[i + 2] = Math.min(255, Math.floor(91 * scale));
+        data[i + 2] = Math.min(255, Math.floor(86 * scale));
       } else {
-        const v = Math.floor(lum * 44 + 12);
+        const v = Math.floor(lum * 42 + 12);
         data[i] = v + 2;
         data[i + 1] = v + 1;
         data[i + 2] = v;
@@ -90,8 +133,8 @@ function recolorGarmentTextureToBrandPalette(
     }
 
     if (mode === 'footwear') {
-      // Deep burnished onyx-black dress shoes
-      const v = Math.floor(lum * 46 + 10);
+      // Polished onyx-black leather dress shoes
+      const v = Math.floor(lum * 44 + 10);
       data[i] = v;
       data[i + 1] = v;
       data[i + 2] = v + 2;
@@ -100,32 +143,32 @@ function recolorGarmentTextureToBrandPalette(
 
     if (mode === 'bottom') {
       // Tailored charcoal-black wool trousers
-      const v = Math.floor(lum * 52 + 14);
+      const v = Math.floor(lum * 54 + 16);
       data[i] = v;
       data[i + 1] = v + 1;
       data[i + 2] = v + 3;
       continue;
     }
 
-    // For 'top': distinguish white shirt (high r,g,b with low saturation) vs vest (magenta) vs jacket (salmon)
+    // For 'top': distinguish white shirt vs vest vs jacket
     const maxC = Math.max(r, g, b);
     const minC = Math.min(r, g, b);
     const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
 
     if (lum > 0.78 && sat < 0.16) {
       // Crisp warm ivory dress shirt (#E8DDC8)
-      data[i] = Math.min(255, Math.floor(lum * 245));
+      data[i] = Math.min(255, Math.floor(lum * 246));
       data[i + 1] = Math.min(255, Math.floor(lum * 240));
-      data[i + 2] = Math.min(255, Math.floor(lum * 232));
+      data[i + 2] = Math.min(255, Math.floor(lum * 230));
     } else if (b > g + 8 && r > g + 25) {
-      // Waistcoat / Vest -> Muted Olive Green (#77795B)
-      const scale = 0.35 + lum * 0.85;
-      data[i] = Math.min(255, Math.floor(119 * scale));
-      data[i + 1] = Math.min(255, Math.floor(121 * scale));
-      data[i + 2] = Math.min(255, Math.floor(91 * scale));
+      // Waistcoat / Vest & Bowtie -> Muted Olive Green (#77795B)
+      const scale = 0.42 + lum * 0.85;
+      data[i] = Math.min(255, Math.floor(124 * scale));
+      data[i + 1] = Math.min(255, Math.floor(127 * scale));
+      data[i + 2] = Math.min(255, Math.floor(94 * scale));
     } else {
-      // Suit Jacket & Lapels -> Bespoke Charcoal-Black (#1c1e20)
-      const v = Math.floor(lum * 56 + 14);
+      // Bespoke Charcoal-Black Suit Jacket
+      const v = Math.floor(lum * 56 + 15);
       data[i] = v;
       data[i + 1] = v + 1;
       data[i + 2] = v + 2;
@@ -143,10 +186,65 @@ function recolorGarmentTextureToBrandPalette(
   return newTex;
 }
 
+const POSE_BONE_NAMES = [
+  'Hips',
+  'Spine',
+  'Spine1',
+  'Spine2',
+  'Neck',
+  'Head',
+  'LeftShoulder',
+  'LeftArm',
+  'LeftForeArm',
+  'LeftHand',
+  'LeftHandThumb1',
+  'LeftHandThumb2',
+  'LeftHandThumb3',
+  'LeftHandIndex1',
+  'LeftHandIndex2',
+  'LeftHandIndex3',
+  'LeftHandMiddle1',
+  'LeftHandMiddle2',
+  'LeftHandMiddle3',
+  'LeftHandRing1',
+  'LeftHandRing2',
+  'LeftHandRing3',
+  'LeftHandPinky1',
+  'LeftHandPinky2',
+  'LeftHandPinky3',
+  'RightShoulder',
+  'RightArm',
+  'RightForeArm',
+  'RightHand',
+  'RightHandThumb1',
+  'RightHandThumb2',
+  'RightHandThumb3',
+  'RightHandIndex1',
+  'RightHandIndex2',
+  'RightHandIndex3',
+  'RightHandMiddle1',
+  'RightHandMiddle2',
+  'RightHandMiddle3',
+  'RightHandRing1',
+  'RightHandRing2',
+  'RightHandRing3',
+  'RightHandPinky1',
+  'RightHandPinky2',
+  'RightHandPinky3',
+  'LeftUpLeg',
+  'LeftLeg',
+  'LeftFoot',
+  'LeftToeBase',
+  'RightUpLeg',
+  'RightLeg',
+  'RightFoot',
+  'RightToeBase',
+] as const;
+
 /**
  * Loads the real rigged 3D gentleman model (/models/readyplayer.glb),
- * styles his bespoke suit in Sandy Men's Salon brand colors (#171819 & #77795B),
- * and poses his humanoid skeleton naturally inside the luxury barber chair.
+ * styles his bespoke suit in Sandy Men's Salon brand colors,
+ * and poses his humanoid skeleton cleanly inside the barber chair across all presets.
  */
 export function createSeatedClientRig(
   renderer: THREE.WebGLRenderer,
@@ -161,10 +259,172 @@ export function createSeatedClientRig(
   const customTextures: THREE.Texture[] = [];
 
   let loadedScene: THREE.Group | null = null;
-  let headBoneRef: THREE.Object3D | null = null;
-  let spine2BoneRef: THREE.Object3D | null = null;
+  const bones = new Map<string, THREE.Object3D>();
+  const restQuats = new Map<string, THREE.Quaternion>();
   let baseHeadQuat: THREE.Quaternion | null = null;
+  let lastSolvedRecline = -999;
   let isDisposed = false;
+
+  const solveFullSeatedPose = (reclineAngle: number) => {
+    if (!loadedScene) return;
+
+    // Reset posed bones to bind/rest quaternions before solving
+    for (const [name, q] of restQuats.entries()) {
+      const b = bones.get(name);
+      if (b) b.quaternion.copy(q);
+    }
+
+    const extraRecline = Math.max(-0.1, reclineAngle - 0.18);
+
+    const hips = bones.get('Hips');
+    const spine = bones.get('Spine');
+    const spine1 = bones.get('Spine1');
+    const spine2 = bones.get('Spine2');
+    const neck = bones.get('Neck');
+    const head = bones.get('Head');
+
+    // Align hips & torso with backrest cushion across Signature (0.18) -> Royal Recline (0.52)
+    if (hips) hips.rotateX(-0.14 - extraRecline * 0.16);
+    if (spine) spine.rotateX(-0.04 - extraRecline * 0.26);
+    if (spine1) spine1.rotateX(-0.04 - extraRecline * 0.26);
+    if (spine2) spine2.rotateX(-0.02 - extraRecline * 0.22);
+    if (neck) neck.rotateX(0.14 + extraRecline * 0.22);
+    if (head) head.rotateX(0.05 + extraRecline * 0.12);
+
+    // Legs & feet planted squarely on the chrome footrest tread
+    aimBoneWorld(
+      loadedScene,
+      bones.get('LeftUpLeg'),
+      bones.get('LeftLeg'),
+      new THREE.Vector3(0.08, -0.09, 0.99)
+    );
+    aimBoneWorld(
+      loadedScene,
+      bones.get('RightUpLeg'),
+      bones.get('RightLeg'),
+      new THREE.Vector3(-0.08, -0.09, 0.99)
+    );
+    aimBoneWorld(
+      loadedScene,
+      bones.get('LeftLeg'),
+      bones.get('LeftFoot'),
+      new THREE.Vector3(0.01, -0.93, 0.37)
+    );
+    aimBoneWorld(
+      loadedScene,
+      bones.get('RightLeg'),
+      bones.get('RightFoot'),
+      new THREE.Vector3(-0.01, -0.93, 0.37)
+    );
+
+    // Align both dress shoes flat with the slight tilt of the chrome footrest
+    orientBoneBasisWorld(
+      loadedScene,
+      bones.get('LeftFoot'),
+      new THREE.Vector3(0.04, -0.08, 0.995),
+      new THREE.Vector3(0, 0.995, 0.08)
+    );
+    orientBoneBasisWorld(
+      loadedScene,
+      bones.get('RightFoot'),
+      new THREE.Vector3(-0.04, -0.08, 0.995),
+      new THREE.Vector3(0, 0.995, 0.08)
+    );
+
+    // Slightly widen shoulder abduction so elbows sit centered over the armrests (x = ±0.54)
+    aimBoneWorld(
+      loadedScene,
+      bones.get('LeftShoulder'),
+      bones.get('LeftArm'),
+      new THREE.Vector3(0.97, -0.10, 0.14)
+    );
+    aimBoneWorld(
+      loadedScene,
+      bones.get('RightShoulder'),
+      bones.get('RightArm'),
+      new THREE.Vector3(-0.97, -0.10, 0.14)
+    );
+
+    loadedScene.updateMatrixWorld(true);
+
+    // Aim upper arms so elbows rest flush on the padded leather armrests (y_top = 1.2325)
+    const elbowZ = -0.05 - extraRecline * 0.16;
+    const elbowTargetL = new THREE.Vector3(0.515, 1.278, elbowZ);
+    const elbowTargetR = new THREE.Vector3(-0.515, 1.278, elbowZ);
+
+    const armPosL = new THREE.Vector3();
+    const armPosR = new THREE.Vector3();
+    bones.get('LeftArm')?.getWorldPosition(armPosL);
+    bones.get('RightArm')?.getWorldPosition(armPosR);
+
+    aimBoneWorld(
+      loadedScene,
+      bones.get('LeftArm'),
+      bones.get('LeftForeArm'),
+      elbowTargetL.sub(armPosL)
+    );
+    aimBoneWorld(
+      loadedScene,
+      bones.get('RightArm'),
+      bones.get('RightForeArm'),
+      elbowTargetR.sub(armPosR)
+    );
+
+    // Aim forearms forward along the armrests so wrists stay centered on top (x = ±0.54, y = 1.270)
+    const wristZ = 0.25 - extraRecline * 0.04;
+    const wristTargetL = new THREE.Vector3(0.54, 1.270, wristZ);
+    const wristTargetR = new THREE.Vector3(-0.54, 1.270, wristZ);
+
+    const forearmPosL = new THREE.Vector3();
+    const forearmPosR = new THREE.Vector3();
+    bones.get('LeftForeArm')?.getWorldPosition(forearmPosL);
+    bones.get('RightForeArm')?.getWorldPosition(forearmPosR);
+
+    aimBoneWorld(
+      loadedScene,
+      bones.get('LeftForeArm'),
+      bones.get('LeftHand'),
+      wristTargetL.sub(forearmPosL)
+    );
+    aimBoneWorld(
+      loadedScene,
+      bones.get('RightForeArm'),
+      bones.get('RightHand'),
+      wristTargetR.sub(forearmPosR)
+    );
+
+    // Orient both hands palm-down onto the leather armrest surface without unnatural wrist twists
+    orientBoneBasisWorld(
+      loadedScene,
+      bones.get('LeftHand'),
+      new THREE.Vector3(0.01, -0.01, 0.9999),
+      new THREE.Vector3(-0.14, -0.99, -0.01)
+    );
+    orientBoneBasisWorld(
+      loadedScene,
+      bones.get('RightHand'),
+      new THREE.Vector3(-0.01, -0.01, 0.9999),
+      new THREE.Vector3(0.14, -0.99, -0.01)
+    );
+
+    // Gentle relaxed finger curve resting cleanly atop the front leather pad (no intersection)
+    for (const side of ['Left', 'Right'] as const) {
+      for (const finger of ['Index', 'Middle', 'Ring', 'Pinky'] as const) {
+        bones.get(`${side}Hand${finger}1`)?.rotateX(0.09);
+        bones.get(`${side}Hand${finger}2`)?.rotateX(0.15);
+        bones.get(`${side}Hand${finger}3`)?.rotateX(0.10);
+      }
+      bones.get(`${side}HandThumb1`)?.rotateX(0.06);
+      bones.get(`${side}HandThumb2`)?.rotateX(0.10);
+    }
+
+    loadedScene.updateMatrixWorld(true);
+
+    if (head) {
+      baseHeadQuat = head.quaternion.clone();
+    }
+    lastSolvedRecline = reclineAngle;
+  };
 
   const loader = new GLTFLoader();
   loader.load(
@@ -200,7 +460,7 @@ export function createSeatedClientRig(
               mat.map = recolored;
             }
           } else if (mat.name === 'Wolf3D_Beard') {
-            mat.color.setHex(0x28221e);
+            mat.color.setHex(0x231d19);
             mat.roughness = 0.5;
           } else if (mat.name === 'Wolf3D_Outfit_Top' && mat.map) {
             const recolored = recolorGarmentTextureToBrandPalette(
@@ -232,6 +492,8 @@ export function createSeatedClientRig(
               customTextures.push(recolored);
               mat.map = recolored;
             }
+            mat.roughness = 0.24;
+            mat.metalness = 0.12;
           }
 
           if (mat.map) mat.map.anisotropy = maxAnisotropy;
@@ -241,120 +503,19 @@ export function createSeatedClientRig(
         }
       });
 
-      // Scale & position the rigged 3D gentleman so his hips sit on the leather seat cushion,
-      // back rests against the quilted backrest, arms rest on the padded armrests,
-      // and shoes rest on the chrome footrest.
+      // Scale & seat the gentleman cleanly onto the seat cushion (top y = 0.89)
       model.scale.setScalar(1.24);
-      model.position.set(0, -0.34, -0.09);
+      model.position.set(0, -0.36, -0.06);
 
-      const getNode = (name: string): THREE.Object3D | undefined =>
-        model.getObjectByName(name);
-
-      const hips = getNode('Hips');
-      const spine = getNode('Spine');
-      const spine1 = getNode('Spine1');
-      const spine2 = getNode('Spine2');
-      const neck = getNode('Neck');
-      const head = getNode('Head');
-
-      if (hips) hips.rotateX(-0.15);
-      if (spine) spine.rotateX(-0.04);
-      if (spine1) spine1.rotateX(-0.04);
-      if (spine2) spine2.rotateX(-0.02);
-      if (neck) neck.rotateX(0.16);
-      if (head) head.rotateX(0.06);
-
-      // Pose thighs forward along the seat cushion
-      aimBoneWorld(
-        model,
-        getNode('LeftUpLeg'),
-        getNode('LeftLeg'),
-        new THREE.Vector3(0.07, -0.05, 0.98)
-      );
-      aimBoneWorld(
-        model,
-        getNode('RightUpLeg'),
-        getNode('RightLeg'),
-        new THREE.Vector3(-0.07, -0.05, 0.98)
-      );
-
-      // Pose lower legs down along the padded calf rest toward the chrome footrest
-      aimBoneWorld(
-        model,
-        getNode('LeftLeg'),
-        getNode('LeftFoot'),
-        new THREE.Vector3(0.01, -0.88, 0.48)
-      );
-      aimBoneWorld(
-        model,
-        getNode('RightLeg'),
-        getNode('RightFoot'),
-        new THREE.Vector3(-0.01, -0.88, 0.48)
-      );
-
-      // Pose feet flat on the footrest platform
-      aimBoneWorld(
-        model,
-        getNode('LeftFoot'),
-        getNode('LeftToeBase'),
-        new THREE.Vector3(0.05, -0.15, 0.98)
-      );
-      aimBoneWorld(
-        model,
-        getNode('RightFoot'),
-        getNode('RightToeBase'),
-        new THREE.Vector3(-0.05, -0.15, 0.98)
-      );
-
-      // Pose upper arms down and outward toward the rear of the padded leather armrests
-      aimBoneWorld(
-        model,
-        getNode('LeftArm'),
-        getNode('LeftForeArm'),
-        new THREE.Vector3(0.68, -0.68, 0.26)
-      );
-      aimBoneWorld(
-        model,
-        getNode('RightArm'),
-        getNode('RightForeArm'),
-        new THREE.Vector3(-0.68, -0.68, 0.26)
-      );
-
-      // Pose forearms resting forward along the leather armrest pads
-      aimBoneWorld(
-        model,
-        getNode('LeftForeArm'),
-        getNode('LeftHand'),
-        new THREE.Vector3(0.04, -0.04, 0.99)
-      );
-      aimBoneWorld(
-        model,
-        getNode('RightForeArm'),
-        getNode('RightHand'),
-        new THREE.Vector3(-0.04, -0.04, 0.99)
-      );
-
-      // Relax wrists & palms onto the armrest surface
-      const leftHand = getNode('LeftHand');
-      const rightHand = getNode('RightHand');
-      if (leftHand) {
-        leftHand.rotateZ(-0.35);
-        leftHand.rotateX(0.15);
-      }
-      if (rightHand) {
-        rightHand.rotateZ(0.35);
-        rightHand.rotateX(0.15);
+      for (const boneName of POSE_BONE_NAMES) {
+        const node = model.getObjectByName(boneName);
+        if (node) {
+          bones.set(boneName, node);
+          restQuats.set(boneName, node.quaternion.clone());
+        }
       }
 
-      if (head) {
-        headBoneRef = head;
-        baseHeadQuat = head.quaternion.clone();
-      }
-      if (spine2) {
-        spine2BoneRef = spine2;
-      }
-
-      model.updateMatrixWorld(true);
+      solveFullSeatedPose(0.18);
       lowerBodyGroup.add(model);
 
       if (onModelLoaded) {
@@ -367,42 +528,59 @@ export function createSeatedClientRig(
     }
   );
 
-  // Sync subtle headGroup / chestBreathGroup updates from the scene animation loop
-  const syncProxyMesh = new THREE.Mesh(
-    new THREE.BufferGeometry(),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  syncProxyMesh.frustumCulled = false;
-  syncProxyMesh.onBeforeRender = () => {
-    if (headBoneRef && baseHeadQuat) {
-      const eulerOffset = new THREE.Euler(
-        headGroup.rotation.x * 0.6,
-        headGroup.rotation.y * 0.8,
-        0,
-        'YXZ'
-      );
-      const qOffset = new THREE.Quaternion().setFromEuler(eulerOffset);
-      headBoneRef.quaternion.copy(baseHeadQuat).multiply(qOffset);
+  const updatePose: SeatedClientRig['updatePose'] = ({
+    reclineAngle,
+    elapsed,
+    pointerX,
+    pointerY,
+    reducedMotion,
+  }) => {
+    if (!loadedScene) return;
+
+    if (Math.abs(reclineAngle - lastSolvedRecline) > 0.0015) {
+      solveFullSeatedPose(reclineAngle);
     }
-    if (spine2BoneRef) {
-      spine2BoneRef.scale.set(
-        chestBreathGroup.scale.x,
-        chestBreathGroup.scale.y,
-        chestBreathGroup.scale.z
+
+    const headBone = bones.get('Head');
+    const spine2Bone = bones.get('Spine2');
+
+    if (!reducedMotion) {
+      const breathWave = Math.sin(elapsed * 2.0);
+      chestBreathGroup.scale.set(
+        1 + breathWave * 0.006,
+        1 + breathWave * 0.004,
+        1 + breathWave * 0.016
       );
+      if (spine2Bone) {
+        spine2Bone.scale.set(
+          chestBreathGroup.scale.x,
+          chestBreathGroup.scale.y,
+          chestBreathGroup.scale.z
+        );
+      }
+
+      const yaw = pointerX * 0.14 + Math.sin(elapsed * 0.85) * 0.025;
+      const pitch = 0.02 - (reclineAngle - 0.18) * 0.18 - pointerY * 0.06;
+      headGroup.rotation.set(pitch, yaw, 0);
+
+      if (headBone && baseHeadQuat) {
+        const eulerOffset = new THREE.Euler(pitch * 0.65, yaw * 0.85, 0, 'YXZ');
+        const qOffset = new THREE.Quaternion().setFromEuler(eulerOffset);
+        headBone.quaternion.copy(baseHeadQuat).multiply(qOffset);
+      }
+    } else if (headBone && baseHeadQuat) {
+      headBone.quaternion.copy(baseHeadQuat);
     }
   };
-  lowerBodyGroup.add(syncProxyMesh);
 
   return {
     lowerBodyGroup,
     upperBodyGroup,
     chestBreathGroup,
     headGroup,
+    updatePose,
     dispose: () => {
       isDisposed = true;
-      syncProxyMesh.geometry.dispose();
-      (syncProxyMesh.material as THREE.Material).dispose();
       customTextures.forEach((t) => t.dispose());
       if (loadedScene) {
         loadedScene.traverse((obj) => {
