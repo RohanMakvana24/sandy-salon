@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { GalleryPortfolioItem } from '../utils/galleryConfig';
 import { setSmoothScrollLocked } from '../utils/smoothScroll';
+import { getCutPortraitUrl } from './portfolio-3d/lookbookImages';
 
 export interface GalleryLightboxProps {
   item: GalleryPortfolioItem | null;
@@ -21,8 +23,8 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
 
-  // Keyboard navigation & body scroll lock
   useEffect(() => {
     if (!isOpen) return;
 
@@ -44,8 +46,6 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-
-    // Focus the modal for keyboard accessibility
     dialogRef.current?.focus();
 
     return () => {
@@ -61,6 +61,11 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({
   const counterText = `${String(currentIndex + 1).padStart(2, '0')} / ${String(
     items.length
   ).padStart(2, '0')}`;
+
+  const imgSrc =
+    failedId === item.id
+      ? item.imageUrl
+      : getCutPortraitUrl(item.id, item.imageUrl);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartXRef.current = e.touches[0].clientX;
@@ -87,66 +92,58 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({
       data-testid="gallery-lightbox"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#171819]/96 backdrop-blur-xl p-4 sm:p-8 outline-none animate-in fade-in duration-300"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#18161E]/96 backdrop-blur-xl p-4 sm:p-8 outline-none"
     >
       {/* Top Controls Bar */}
       <div className="absolute top-4 sm:top-8 inset-x-4 sm:inset-x-8 flex items-center justify-between z-20">
-        <div className="flex items-center gap-3">
-          <span className="text-[10px] sm:text-xs font-mono font-semibold uppercase tracking-[0.28em] text-[#77795B]">
-            {item.categoryLabel}
+        <div className="flex items-center gap-3 text-xs font-mono uppercase tracking-[0.22em]">
+          <span className="text-[#B8893E]">{item.categoryLabel}</span>
+          <span aria-hidden="true" className="text-[#E8DDC8]/40">
+            ·
           </span>
           <span
-            aria-hidden="true"
-            className="h-1 w-1 rounded-full bg-[#77795B]"
-          />
-          <span
             data-testid="lightbox-counter"
-            className="text-xs font-mono tracking-widest text-[#E8DDC8]"
+            className="text-[#E8DDC8] tabular-nums"
           >
             {counterText}
           </span>
         </div>
 
-        {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close fullscreen preview"
           data-testid="lightbox-close"
-          className="p-2 sm:p-2.5 rounded-full border border-[#77795B]/30 bg-[#171819]/80 text-[#E8DDC8] hover:border-[#77795B] hover:text-[#FFFFFF] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#77795B] cursor-pointer"
+          className="p-2.5 rounded-full border border-[#E8DDC8]/35 bg-[#18161E]/85 text-[#E8DDC8] hover:border-[#E8DDC8] hover:bg-[#E8DDC8] hover:text-[#18161E] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DDC8] cursor-pointer"
         >
-          <svg
-            className="w-5 h-5 sm:w-6 sm:h-6"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
+          <X className="w-5 h-5" />
         </button>
       </div>
 
-      {/* Main Image Container */}
-      <div className="relative max-w-5xl max-h-[78vh] w-full flex flex-col items-center justify-center">
-        <img
-          src={item.imageUrl}
-          alt={item.altText}
-          className="max-h-[68vh] w-auto max-w-full object-contain rounded-sm border border-[#77795B]/30 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
-        />
+      {/* Main Framed Portrait Container */}
+      <div className="relative max-w-4xl max-h-[82vh] w-full flex flex-col items-center justify-center">
+        <div className="p-2 sm:p-3 bg-[#B8893E] shadow-[0_28px_72px_rgba(0,0,0,0.85)]">
+          <img
+            src={imgSrc}
+            alt={item.altText}
+            onError={() => setFailedId(item.id)}
+            className="max-h-[62vh] w-auto max-w-full object-contain block"
+          />
+        </div>
 
-        {/* Caption Bar */}
-        <div className="mt-4 sm:mt-6 w-full text-center max-w-2xl px-4">
+        {/* Editorial Caption Bar */}
+        <div className="mt-5 w-full text-center max-w-2xl px-4">
+          <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#B8893E] mb-1">
+            {item.craftTag}
+          </p>
           <h3
             data-testid="lightbox-title"
             className="text-xl sm:text-2xl font-bold uppercase tracking-[0.04em] text-[#E8DDC8]"
+            style={{ fontFamily: 'var(--font-display)' }}
           >
             {item.number} — {item.title}
           </h3>
-          <p className="mt-1 text-xs sm:text-sm text-[#E8DDC8]/75 leading-relaxed">
+          <p className="mt-1.5 text-xs sm:text-sm text-[#E8DDC8]/75 leading-relaxed">
             {item.description}
           </p>
         </div>
@@ -158,19 +155,9 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({
         onClick={onPrev}
         aria-label="Previous portfolio item"
         data-testid="lightbox-prev"
-        className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 p-3 sm:p-4 rounded-full border border-[#77795B]/30 bg-[#171819]/70 text-[#E8DDC8] hover:border-[#77795B] hover:bg-[#77795B]/20 hover:text-[#FFFFFF] transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-[#77795B] cursor-pointer"
+        className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-3 sm:p-3.5 rounded-full border border-[#E8DDC8]/35 bg-[#18161E]/80 text-[#E8DDC8] hover:border-[#E8DDC8] hover:bg-[#E8DDC8] hover:text-[#18161E] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DDC8] cursor-pointer"
       >
-        <svg
-          className="w-5 h-5 sm:w-6 sm:h-6"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <polyline points="15 18 9 12 15 6" />
-        </svg>
+        <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
       </button>
 
       {/* Next Button */}
@@ -179,19 +166,9 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({
         onClick={onNext}
         aria-label="Next portfolio item"
         data-testid="lightbox-next"
-        className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 p-3 sm:p-4 rounded-full border border-[#77795B]/30 bg-[#171819]/70 text-[#E8DDC8] hover:border-[#77795B] hover:bg-[#77795B]/20 hover:text-[#FFFFFF] transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-[#77795B] cursor-pointer"
+        className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 p-3 sm:p-3.5 rounded-full border border-[#E8DDC8]/35 bg-[#18161E]/80 text-[#E8DDC8] hover:border-[#E8DDC8] hover:bg-[#E8DDC8] hover:text-[#18161E] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DDC8] cursor-pointer"
       >
-        <svg
-          className="w-5 h-5 sm:w-6 sm:h-6"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
+        <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
       </button>
     </div>
   );

@@ -45,7 +45,7 @@ export function getSmoothScroll(): Lenis | null {
 }
 
 export function scrollToTarget(
-  target: string | HTMLElement,
+  target: string | HTMLElement | number,
   options?: { offset?: number; duration?: number; immediate?: boolean }
 ): void {
   if (typeof window === 'undefined') return;
@@ -59,6 +59,14 @@ export function scrollToTarget(
       offset,
       duration: immediate ? 0 : duration,
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    });
+    return;
+  }
+
+  if (typeof target === 'number') {
+    window.scrollTo({
+      top: Math.max(0, target + offset),
+      behavior: immediate ? 'auto' : 'smooth',
     });
     return;
   }

@@ -127,4 +127,6 @@ export const TestimonialCard: React.FC<TestimonialCardProps> = React.memo(({
       </div>
     </div>
   );
-};
+});
+
+TestimonialCard.displayName = 'TestimonialCard';

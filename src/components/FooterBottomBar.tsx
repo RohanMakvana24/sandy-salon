@@ -13,16 +13,18 @@ export const FooterBottomBar: React.FC = () => {
   return (
     <div
       data-footer-reveal="bottom-bar"
-      className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#E8DDC8]/50 font-mono"
+      className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#E8DDC8]/55"
     >
-      {/* Copyright Notice */}
-      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-center sm:text-left">
-        <span>
-          &copy; {currentYear} {SALON_LOCATION_CONFIG.salonName}.
+      {/* Quiet Editorial Copyright & Location Colophon */}
+      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-center sm:text-left tracking-wide">
+        <span className="tabular-nums text-[#E8DDC8]/75">
+          &copy; {currentYear} {SALON_LOCATION_CONFIG.salonName}
         </span>
-        <span aria-hidden="true">·</span>
-        <span>All Rights Reserved.</span>
-        <span aria-hidden="true" className="hidden sm:inline">
+        <span aria-hidden="true" className="text-[#77795B]">
+          ·
+        </span>
+        <span>All Rights Reserved</span>
+        <span aria-hidden="true" className="hidden sm:inline text-[#77795B]">
           ·
         </span>
         <span className="hidden sm:inline">
@@ -30,17 +32,19 @@ export const FooterBottomBar: React.FC = () => {
         </span>
       </div>
 
-      {/* Back to Top Button */}
+      {/* Architectural Back to Top Action */}
       <button
         type="button"
         onClick={handleScrollTop}
         aria-label="Back to top of page"
-        className="group inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-[#77795B]/30 hover:border-[#E8DDC8]/50 bg-[#171819] hover:bg-[#77795B]/20 text-[#E8DDC8]/70 hover:text-[#E8DDC8] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DDC8]"
+        className="group inline-flex items-center gap-2.5 px-4 py-2 border border-[#77795B]/35 hover:border-[#E8DDC8]/60 bg-[#151618] hover:bg-[#77795B]/20 text-[#E8DDC8]/80 hover:text-[#E8DDC8] whitespace-nowrap shrink-0 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E8DDC8]"
       >
-        <span className="text-[11px] tracking-wider uppercase">
+        <span className="text-[11px] tracking-[0.2em] uppercase font-medium">
           Back to Top
         </span>
-        <ArrowUp className="w-3.5 h-3.5 text-[#969972] group-hover:text-[#E8DDC8] group-hover:-translate-y-0.5 transition-all" />
+        <span className="inline-flex items-center justify-center w-5 h-5 border border-[#77795B]/35 group-hover:border-[#E8DDC8]/45 transition-colors">
+          <ArrowUp className="w-3 h-3 text-[#969972] group-hover:text-[#E8DDC8] group-hover:-translate-y-0.5 transition-transform duration-200" />
+        </span>
       </button>
     </div>
   );
