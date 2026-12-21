@@ -1,0 +1,19 @@
+@media (min-width: 1400px) and (min-aspect-ratio: 3/2) {
+  :is(.signboard-surface,#home) .hero-align { padding-inline:max(12vw,var(--hero-inset)) }
+  #home .hero-align > .pointer-events-auto {min-width:min(490px,36vw)}
+  #home::after {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    z-index:2;
+    bottom:23%;
+    --space:max(12vw,var(--hero-inset));
+    left:calc(var(--space) * .5);
+    transform:translateX(-50%);
+    width:min(calc(var(--space) * .86),29vh);
+    aspect-ratio:1/2;
+    background:url('/assets/olive-tree.webp') center bottom / contain no-repeat,
+      radial-gradient(ellipse 26% 1.2% at 45% 99%,#050400cc,transparent);
+    filter:brightness(.78) drop-shadow(9px 8px 6px #08080066);
+  }
+}

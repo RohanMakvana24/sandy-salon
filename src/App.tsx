@@ -6,14 +6,16 @@
 import { useState, useEffect } from 'react';
 import { SandyNavbar } from './components/SandyNavbar';
 import { HeroSection } from './components/HeroSection';
-import { AboutExperience } from './components/AboutExperience';
+import type { GroomingServiceItem } from './utils/servicesKinematics';
 import { ServicesSection } from './components/ServicesSection';
 import { WhyChooseSandy } from './components/WhyChooseSandy';
+import { OurBarbers } from './components/OurBarbers';
 import { PortfolioGallery } from './components/PortfolioGallery';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { BookingSection } from './components/BookingSection';
 import { AppointmentModal } from './components/AppointmentModal';
 
+import PlushDeskFaq from './components/ui/plush-desk-faq';
 import { ContactLocationSection } from './components/ContactLocationSection';
 import { PremiumFooter } from './components/PremiumFooter';
 import {
@@ -24,6 +26,7 @@ import {
 } from './utils/smoothScroll';
 
 export default function App() {
+  const [bookingRequest, setBookingRequest] = useState<{ service: GroomingServiceItem }>();
   const [activeNavId, setActiveNavId] = useState<string>('home');
   const [bookingModalOpen, setBookingModalOpen] = useState<boolean>(false);
 
@@ -42,7 +45,7 @@ export default function App() {
 
   const handleSelectNav = (id: string) => {
     setActiveNavId(id);
-    scrollToTarget(id, { offset: -84 });
+    scrollToTarget(`#${id}`, { offset: -84 });
   };
 
   const handleExploreServices = () => {
@@ -50,7 +53,7 @@ export default function App() {
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', '#services');
     }
-    scrollToTarget('services', { offset: -84 });
+    scrollToTarget('#services', { offset: -84 });
   };
 
   const handleBookAppointment = () => {
@@ -59,7 +62,7 @@ export default function App() {
       window.history.replaceState(null, '', '#booking');
       const bookingEl = document.getElementById('booking');
       if (bookingEl) {
-        scrollToTarget('booking', { offset: -84 });
+        scrollToTarget(bookingEl, { offset: -84 });
         return;
       }
     }
@@ -82,25 +85,29 @@ export default function App() {
           onExploreServices={handleExploreServices}
         />
 
-        {/* Section 03: The Sandy Experience — Interactive 3D Barber Scissors & Brand Philosophy */}
-        <AboutExperience />
-
-        {/* Section 04: Our Services — Interactive 3D Grooming Services Collection */}
-        <ServicesSection />
+        {/* Our Services */}
+        <ServicesSection onBookService={(service) => {
+          setBookingRequest({ service });
+          handleBookAppointment();
+        }} />
 
         {/* Section 05: The Sandy Difference — Interactive Luxury Editorial Experience */}
         <WhyChooseSandy />
 
+        <OurBarbers />
+
         {/* Section 06: Our Work — The Art of Transformation Portfolio Gallery */}
         <PortfolioGallery />
 
-        {/* Section 07: Client Stories — Voices of Confidence Testimonials */}
+        {/* Section 07: Client guest book */}
         <TestimonialsSection
           onBookAppointment={handleBookAppointment}
         />
 
         {/* Section 08: The Private Booking Experience — Luxury Interactive Appointment System */}
-        <BookingSection />
+        <BookingSection request={bookingRequest} />
+
+        <PlushDeskFaq />
 
         {/* Section 09: Contact & Location Experience */}
         <ContactLocationSection />

@@ -57,7 +57,7 @@ test('validateCustomerDetails enforces name and phone validity', () => {
 test('buildWhatsAppBookingUrl constructs valid URL with encoded message and no leading + in phone', () => {
   const booking: BookingState = {
     step: 3,
-    selectedService: DEFAULT_GROOMING_SERVICES[0],
+    selectedServices: [DEFAULT_GROOMING_SERVICES[0]],
     selectedDate: '2026-11-10',
     selectedTimeSlot: '11:30 AM',
     fullName: 'Rohan Sharma',
@@ -73,6 +73,17 @@ test('buildWhatsAppBookingUrl constructs valid URL with encoded message and no l
   assert.ok(url.includes(encodeURIComponent('2026-11-10')));
   assert.ok(url.includes(encodeURIComponent('11:30 AM')));
   assert.ok(url.includes(encodeURIComponent('Short beard trim as well.')));
+
+  const combined = buildWhatsAppBookingUrl(
+    { ...booking, selectedServices: DEFAULT_GROOMING_SERVICES.slice(0, 2) },
+    '+91 98250 12345'
+  );
+  assert.ok(combined);
+  const message = new URL(combined).searchParams.get('text')!;
+  assert.match(message, /Signature Haircut, Beard Styling/);
+  assert.match(message, /Estimated duration: 70 min/);
+  assert.match(message, /Estimated total: ₹700/);
+  assert.equal(buildWhatsAppBookingUrl({ ...booking, selectedServices: [] }, '+91 98250 12345'), null);
 
   // Missing phone handling
   assert.equal(buildWhatsAppBookingUrl(booking, ''), null);

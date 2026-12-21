@@ -5,7 +5,6 @@ import { createGroomingToolsAssembly } from './BarberScissorsModel';
 export interface ServiceCollection3D {
   rootGroup: THREE.Group;
   stageGroup: THREE.Group;
-  backdropHaloGroup: THREE.Group;
   objectGroups: Record<Service3DObjectType, THREE.Group>;
   animateActiveObject: (
     type: Service3DObjectType,
@@ -152,7 +151,7 @@ export function createServiceCollection3D(
 
   const glossObsidianGlassMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x1d1f1c,
+      color: 0x552300,
       metalness: 0.08,
       roughness: 0.1,
       clearcoat: 0.95,
@@ -173,7 +172,7 @@ export function createServiceCollection3D(
 
   const warmChampagneBrassMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xe6d7bc,
+      color: 0xe4ad61,
       metalness: 0.92,
       roughness: 0.16,
     })
@@ -215,12 +214,12 @@ export function createServiceCollection3D(
   // 01 — SIGNATURE HAIRCUT: JAPANESE CONVEX BARBER SHEARS
   // ============================================================================
   const scissorsAssembly = createGroomingToolsAssembly(renderer, isSoftwareGl);
-  // Hide the backdrop ring inside scissorsAssembly since we have a shared collection halo
   scissorsAssembly.backdropRingGroup.visible = false;
-  scissorsAssembly.scissorsGroup.position.set(-0.08, 0.06, 0.06);
-  scissorsAssembly.combGroup.position.set(-0.14, -0.32, -0.32);
+  scissorsAssembly.scissorsGroup.position.set(0, 0.11, 0.06);
+  scissorsAssembly.combGroup.visible = false;
+  scissorsAssembly.scissorsGroup.rotation.z = 0.38;
   const scissorsObjGroup = scissorsAssembly.rootGroup;
-  scissorsObjGroup.scale.setScalar(0.84);
+  scissorsObjGroup.scale.setScalar(0.98);
   stageGroup.add(scissorsObjGroup);
 
   // ============================================================================
@@ -355,10 +354,11 @@ export function createServiceCollection3D(
   // ============================================================================
   const bottleObjGroup = new THREE.Group();
   bottleObjGroup.visible = false;
+  bottleObjGroup.scale.setScalar(0.8);
   stageGroup.add(bottleObjGroup);
 
   const flaconGroup = new THREE.Group();
-  flaconGroup.position.set(0, -0.58, 0);
+  flaconGroup.position.set(0, -0.83, 0);
   bottleObjGroup.add(flaconGroup);
 
   const bottleProfile = [
@@ -441,7 +441,7 @@ export function createServiceCollection3D(
   stageGroup.add(dryerObjGroup);
 
   const dryerPivot = new THREE.Group();
-  dryerPivot.position.set(0, 0.16, 0);
+  dryerPivot.position.set(0, 0.34, 0);
   dryerObjGroup.add(dryerPivot);
 
   // Outer Matte-Onyx Supersonic Turbine Barrel (aligned along X axis)
@@ -619,6 +619,7 @@ export function createServiceCollection3D(
   // ============================================================================
   const colorBowlObjGroup = new THREE.Group();
   colorBowlObjGroup.visible = false;
+  colorBowlObjGroup.position.y = -0.12;
   stageGroup.add(colorBowlObjGroup);
 
   const bowlGroup = new THREE.Group();
@@ -704,32 +705,6 @@ export function createServiceCollection3D(
     tintBrushGroup.add(tuftMesh);
   }
 
-  // ============================================================================
-  // SHARED ARCHITECTURAL STUDIO HALO RING BEHIND ACTIVE INSTRUMENT
-  // ============================================================================
-  const backdropHaloGroup = new THREE.Group();
-  backdropHaloGroup.position.set(0, 0.0, -0.68);
-  rootGroup.add(backdropHaloGroup);
-
-  const halo1Geo = trackGeo(new THREE.TorusGeometry(0.76, 0.003, 12, 96));
-  const halo1 = new THREE.Mesh(halo1Geo, mutedOliveAnodizedMat);
-  backdropHaloGroup.add(halo1);
-
-  const halo2Geo = trackGeo(new THREE.TorusGeometry(0.86, 0.002, 12, 96));
-  const halo2 = new THREE.Mesh(halo2Geo, warmChampagneBrassMat);
-  backdropHaloGroup.add(halo2);
-
-  for (let n = 0; n < 4; n++) {
-    const ang = (n / 4) * Math.PI * 2 + Math.PI / 4;
-    const markerGeo = trackGeo(new THREE.OctahedronGeometry(0.014, 0));
-    const marker = new THREE.Mesh(
-      markerGeo,
-      n % 2 === 0 ? warmChampagneBrassMat : mutedOliveAnodizedMat
-    );
-    marker.position.set(Math.cos(ang) * 0.86, Math.sin(ang) * 0.86, 0);
-    backdropHaloGroup.add(marker);
-  }
-
   const objectGroups: Record<Service3DObjectType, THREE.Group> = {
     scissors: scissorsObjGroup,
     razor: razorObjGroup,
@@ -746,10 +721,10 @@ export function createServiceCollection3D(
   ) => {
     const wave = Math.sin(elapsed * 1.6);
     if (type === 'scissors') {
-      const spread = 0.22 + Math.sin(elapsed * 1.4 + scrollProgress * Math.PI) * 0.08;
+      const spread = 0.17 + Math.sin(elapsed * 1.4 + scrollProgress * Math.PI) * 0.08;
       scissorsAssembly.upperBladeGroup.rotation.z = spread * 0.5;
       scissorsAssembly.lowerBladeGroup.rotation.z = -spread * 0.5;
-      scissorsAssembly.combGroup.position.y = -0.32 - wave * 0.025;
+
     } else if (type === 'razor') {
       razorBladeGroup.rotation.z = 0.52 + wave * 0.06;
       handleGroup.rotation.z = -0.32 - wave * 0.03;
@@ -771,7 +746,6 @@ export function createServiceCollection3D(
   return {
     rootGroup,
     stageGroup,
-    backdropHaloGroup,
     objectGroups,
     animateActiveObject,
     dispose: () => {

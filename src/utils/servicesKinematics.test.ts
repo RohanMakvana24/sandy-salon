@@ -2,22 +2,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SERVICES_SECTION_COPY,
+  SERVICE_ESTIMATES,
   DEFAULT_GROOMING_SERVICES,
   computeServiceObjectPose,
 } from './servicesKinematics';
 
-test('Section 04 introduction copy matches exact specification', () => {
+test('Services introduction highlights haircuts, beard and grooming', () => {
   assert.equal(SERVICES_SECTION_COPY.exhibitionTitle, 'THE ART OF GROOMING');
   assert.equal(
     SERVICES_SECTION_COPY.subtitle,
     'Every detail matters. Every style tells a story.'
   );
-  assert.equal(SERVICES_SECTION_COPY.eyebrow, '04 / OUR SERVICES');
-  assert.equal(SERVICES_SECTION_COPY.headlineLine1, 'PRECISION IN');
-  assert.equal(SERVICES_SECTION_COPY.headlineLine2, 'EVERY DETAIL.');
+  assert.equal(SERVICES_SECTION_COPY.eyebrow, '02 / OUR SERVICES');
+  assert.equal(SERVICES_SECTION_COPY.headlineLine1, 'HAIRCUTS, BEARD');
+  assert.equal(SERVICES_SECTION_COPY.headlineLine2, '& GROOMING.');
   assert.equal(
     SERVICES_SECTION_COPY.supportingDescription,
-    'Explore grooming experiences crafted to elevate your individual style.'
+    'Choose a service to explore the tools and techniques behind it.'
   );
 });
 
@@ -105,4 +106,14 @@ test('computeServiceObjectPose scales from 0.72 to 1.0 during object transition 
   assert.ok(enteringPose.objectScale < settledPose.objectScale);
   assert.ok(Math.abs(settledPose.objectScale - 1.0) < 1e-6);
   assert.ok(mobilePose.cameraZ > settledPose.cameraZ);
+});
+
+test('each station tool has a unique selector and a positive price and time estimate', () => {
+  const labels = new Set<string>();
+  for (const service of DEFAULT_GROOMING_SERVICES) {
+    const { label, price, minutes } = SERVICE_ESTIMATES[service.objectType];
+    assert.ok(price > 0 && minutes > 0 && label.length > 0);
+    labels.add(label);
+  }
+  assert.equal(labels.size, DEFAULT_GROOMING_SERVICES.length);
 });

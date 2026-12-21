@@ -20,7 +20,7 @@ test('brand palette matches strict Sandy Mens Salon specification', () => {
 test('navigation items contain the exact 6 required links in order', () => {
   assert.deepEqual(
     NAV_ITEMS.map((item) => item.label),
-    ['Home', 'About', 'Services', 'Gallery', 'Pricing', 'Contact']
+    ['Home', 'Services', 'About', 'Gallery', 'Pricing', 'Contact']
   );
 });
 

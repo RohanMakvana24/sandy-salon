@@ -1,0 +1,167 @@
+/* The Sandy Difference: one ivory sheet, cut by scroll into four strips.
+   --p (0-1) is the scissors' progress; --cut is the height of the cut line. */
+.cut {
+  --paper: #e8ddc8;
+  --ink: #171819;
+  --stage: max(100svh, 640px);
+  --cut: calc(var(--stage) * .46);
+  --gutter: clamp(20px, 6vw, 101px);
+  --print: 11.6vw;
+  position: relative;
+  background: #111211;
+  color: var(--paper);
+}
+.cut-stage { position: relative; height: var(--stage); overflow: hidden; --p: 0; --open: 12deg;
+  --w: clamp(300px, 38vw, 640px);
+  /* Screw position, which is also where the paper parts. */
+  --x: calc(var(--p) * (100vw + var(--w) * .85) - var(--w) * .3);
+}
+
+/* Must match the pinned condition in WhyChooseSandy.tsx. */
+@media (min-width: 768px) and (min-height: 600px) and (prefers-reduced-motion: no-preference),
+  (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  .cut { --stage: 100svh; height: 320svh; }
+  .cut-stage { position: sticky; top: 0; }
+}
+
+.cut-eyebrow {
+  position: absolute;
+  top: 112px;
+  left: var(--gutter);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  color: #b4bb80;
+}
+
+/* What the cut uncovers */
+.cut-reveal { position: absolute; inset: 0 0 auto; height: var(--cut); }
+.cut-statement {
+  position: absolute;
+  inset: auto var(--gutter) 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4vw;
+}
+.cut-statement > span {
+  font: 800 8.6vw/.9 var(--font-display);
+  letter-spacing: -.045em;
+  white-space: nowrap;
+  color: #b4bb80;
+}
+.cut-statement p { max-width: 21em; font-size: clamp(16px, 1.35vw, 21px); line-height: 1.5; text-wrap: balance; }
+
+/* The sheet */
+.cut-top, .cut-strip { background: var(--paper); color: var(--ink); will-change: transform; }
+.cut-top {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--cut) + 1px);
+  transform-origin: 100% 100%;
+  /* The edge peels open behind the scissors and stays closed ahead of them. */
+  clip-path: polygon(0 0, 100% 0, 100% 100%, max(0px, var(--x)) 100%, 0 calc(100% - clamp(0px, var(--x) * .04, 16px)));
+}
+.cut-top .cut-eyebrow { color: #565839; }
+.cut-print {
+  position: absolute;
+  top: var(--cut);
+  left: 0;
+  width: 100%;
+  /* Centres the last printed line on the cut, for one or two lines. */
+  transform: translateY(calc(-100% + .5em));
+  font: 800 var(--print)/1 var(--font-display);
+  letter-spacing: -.045em;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.cut-strip {
+  position: absolute;
+  top: var(--cut);
+  left: calc(var(--i) * 25%);
+  width: 25%;
+  height: calc(var(--stage) - var(--cut) + 40px);
+  overflow: hidden;
+  transition: translate .45s cubic-bezier(.2, .8, .2, 1);
+}
+.cut-backing { position: absolute; inset: var(--cut) 0 0; overflow: hidden; background: var(--paper); color: var(--ink); }
+.cut-backing .cut-print { top: 0; }
+.cut-strip .cut-print { top: 0; left: calc(var(--i) * -100%); width: 400%; }
+.cut-copy { padding: calc(var(--print) * .5 + clamp(8px, 2.6svh, 28px)) clamp(24px, 2.6vw, 44px) 0; }
+.cut-number { display: block; font: 600 15px/1 var(--font-display); letter-spacing: .08em; color: #565839; }
+.cut-copy h3 {
+  margin: 12px 0 10px;
+  font: 700 clamp(20px, 1.95vw, 34px)/1.06 var(--font-display);
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.cut-copy p { max-width: 30ch; font-size: clamp(14px, 1.1vw, 18px); line-height: 1.5; color: #3b3c36; }
+@media (hover: hover) { .cut-strip:hover { translate: 0 -12px; } }
+
+.cut-guide {
+  position: absolute;
+  top: var(--cut);
+  left: max(0px, var(--x));
+  right: 0;
+  border-top: 2px dashed rgb(86 88 57 / .75);
+}
+/* Shears are three aligned renders; both blades turn around the screw. */
+.cut-scissors {
+  position: absolute;
+  top: calc(var(--cut) - var(--w) * .2159);
+  left: calc(var(--w) * -.5341);
+  width: var(--w);
+  aspect-ratio: 1408 / 608;
+  transform: translateX(var(--x));
+  pointer-events: none;
+}
+.cut-scissors img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  transform-origin: 53.41% 50%;
+  filter: drop-shadow(0 10px 9px rgb(0 0 0 / .32));
+}
+.cut-scissors .blade-top { transform: rotate(calc(var(--open) * -1)); filter: drop-shadow(0 3px 4px rgb(0 0 0 / .4)); }
+.cut-scissors .blade-bottom { transform: rotate(var(--open)); }
+.cut-scissors .screw { filter: none; }
+
+/* Phones: the sheet is cut into four stacked bands instead of columns. */
+@media (max-width: 767px) {
+  .cut { --cut: calc(var(--stage) * .42); --print: 18.5vw; }
+  .cut-eyebrow { top: 104px; font-size: 12px; }
+  .cut-print { padding-left: var(--gutter); text-align: left; }
+  .cut-print span { display: block; }
+  .cut-statement { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .cut-statement > span { font-size: 13.4vw; }
+  .cut-strip {
+    --row: calc((var(--stage) - var(--cut) - var(--print) * .5) / 4);
+    top: calc(var(--cut) + var(--i) * var(--row) + min(var(--i), 1) * var(--print) * .5);
+    left: -12px;
+    width: calc(100% + 24px);
+    height: var(--row);
+  }
+  .cut-strip:nth-of-type(1) { height: calc(var(--row) + var(--print) * .5); }
+  .cut-strip:nth-of-type(4) { height: calc(var(--row) + 40px); }
+  .cut-strip .cut-print { left: 12px; width: 100%; }
+  .cut-strip:not(:nth-of-type(1)) .cut-print { display: none; }
+  .cut-copy { display: grid; grid-template-columns: 34px 1fr; padding: 12px calc(var(--gutter) + 12px) 0; }
+  .cut-strip:nth-of-type(1) .cut-copy { padding-top: calc(var(--print) * .5 + 8px); }
+  .cut-number { padding-top: 3px; font-size: 14px; }
+  .cut-copy h3 { margin: 0 0 5px; font-size: 19px; }
+  .cut-copy p { grid-column: 2; max-width: none; line-height: 1.4; }
+}
+@media (max-width: 767px) and (max-height: 760px) {
+  .cut { --cut: calc(var(--stage) * .36); }
+  .cut-eyebrow { top: 94px; }
+  .cut-statement { bottom: 8px; gap: 6px; }
+  .cut-statement p { font-size: 15px; line-height: 1.4; }
+  .cut-copy { padding-top: 7px; }
+  .cut-strip:nth-of-type(1) .cut-copy { padding-top: calc(var(--print) * .5 + 2px); }
+  .cut-number { padding-top: 1px; }
+  .cut-copy h3 { margin-bottom: 3px; font-size: 17px; }
+  .cut-copy p { font-size: 13px; }
+}

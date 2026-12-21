@@ -34,8 +34,8 @@ export const BRAND_COLORS = {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { id: 'home', label: 'Home', href: '#home' },
-  { id: 'about', label: 'About', href: '#about' },
   { id: 'services', label: 'Services', href: '#services' },
+  { id: 'about', label: 'About', href: '#about' },
   { id: 'gallery', label: 'Gallery', href: '#gallery' },
   { id: 'pricing', label: 'Pricing', href: '#pricing' },
   { id: 'contact', label: 'Contact', href: '#contact' },

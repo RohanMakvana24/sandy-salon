@@ -17,7 +17,7 @@ export interface ServiceLightingRig {
 /**
  * Creates the cinematic luxury studio lighting rig for Phase 4:
  * - Soft overhead spotlight (#E8DDC8)
- * - Muted olive-green rim lighting (#77795B)
+ * - Warm amber rim lighting (#77795B)
  * - Realistic metallic reflections (RoomEnvironment PMREM)
  * - Subtle ambient fill lighting (#171819 base)
  * - Controlled highlights without neon or exaggerated bloom
@@ -31,6 +31,7 @@ export function createServiceLightingRig(
   pmremGenerator.compileEquirectangularShader();
   const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envTarget.texture;
+  scene.environmentIntensity = 0.6;
 
   const ambientLight = new THREE.HemisphereLight(0xe8ddc8, 0x171819, 0.88);
   scene.add(ambientLight);
@@ -49,9 +50,9 @@ export function createServiceLightingRig(
   scene.add(keySpotLight);
   scene.add(keySpotLight.target);
 
-  // Mehndi Olive Rim Light (#77795B)
+  // Mehndi Amber Rim Light (#77795B)
   const oliveRimLight = new THREE.SpotLight(
-    0x77795b,
+    0xf5b967,
     30,
     12,
     Math.PI / 3.4,

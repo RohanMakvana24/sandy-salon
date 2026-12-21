@@ -246,7 +246,7 @@ export function createGroomingToolsAssembly(
 
   const warmChampagneBrassMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xe6d7bc,
+      color: 0xe2a652,
       metalness: 0.9,
       roughness: 0.18,
     })
@@ -300,7 +300,7 @@ export function createGroomingToolsAssembly(
     new THREE.Vector3(-0.72, -0.25, 0.018),
   ];
   const thumbShankGeo = trackGeo(
-    createVariableShankGeometry(thumbShankPts, [0.044, 0.032, 0.026, 0.024], 1.0, 0.55, 28, 20)
+    createVariableShankGeometry(thumbShankPts, [0.052, 0.041, 0.034, 0.028], 1.0, 0.55, 28, 20)
   );
   const thumbShankMesh = enableShadow(new THREE.Mesh(thumbShankGeo, surgicalSteelMat));
   upperBladeGroup.add(thumbShankMesh);
@@ -349,7 +349,7 @@ export function createGroomingToolsAssembly(
     new THREE.Vector3(-0.70, 0.20, -0.016),
   ];
   const fingerShankGeo = trackGeo(
-    createVariableShankGeometry(fingerShankPts, [0.044, 0.032, 0.026, 0.024], 1.0, 0.55, 28, 20)
+    createVariableShankGeometry(fingerShankPts, [0.052, 0.041, 0.034, 0.028], 1.0, 0.55, 28, 20)
   );
   const fingerShankMesh = enableShadow(new THREE.Mesh(fingerShankGeo, surgicalSteelMat));
   lowerBladeGroup.add(fingerShankMesh);
@@ -357,13 +357,13 @@ export function createGroomingToolsAssembly(
   // Machined Champagne-Brass Bumper Stopper Pin between Handle Shanks
   const stopperPinGeo = trackGeo(new THREE.CylinderGeometry(0.012, 0.014, 0.09, 16));
   const stopperPin = new THREE.Mesh(stopperPinGeo, warmChampagneBrassMat);
-  stopperPin.rotation.z = 0.25;
-  stopperPin.position.set(-0.62, 0.09, -0.015);
+  stopperPin.rotation.z = -0.25;
+  stopperPin.position.set(-0.62, 0.14, -0.015);
   lowerBladeGroup.add(stopperPin);
 
   const stopperTipGeo = trackGeo(new THREE.SphereGeometry(0.016, 16, 16));
   const stopperTip = new THREE.Mesh(stopperTipGeo, mutedOliveAnodizedMat);
-  stopperTip.position.set(-0.632, 0.045, -0.015);
+  stopperTip.position.set(-0.632, 0.096, -0.015);
   lowerBladeGroup.add(stopperTip);
 
   // Sculpted Finger Ring + Muted Olive Inner Comfort Liner
@@ -407,13 +407,13 @@ export function createGroomingToolsAssembly(
   scissorsGroup.add(pivotScrewGroup);
 
   // Stepped Anodized Olive Bearing Washer
-  const washerGeo = trackGeo(new THREE.CylinderGeometry(0.056, 0.062, 0.054, 32));
+  const washerGeo = trackGeo(new THREE.CylinderGeometry(0.061, 0.066, 0.054, 32));
   const washerMesh = enableShadow(new THREE.Mesh(washerGeo, mutedOliveAnodizedMat));
   washerMesh.rotation.x = Math.PI / 2;
   pivotScrewGroup.add(washerMesh);
 
   // Raised Warm-Champagne Knurled Tension Dial Cap
-  const dialCapGeo = trackGeo(new THREE.CylinderGeometry(0.042, 0.046, 0.068, 32));
+  const dialCapGeo = trackGeo(new THREE.CylinderGeometry(0.054, 0.058, 0.068, 32));
   const dialCap = enableShadow(new THREE.Mesh(dialCapGeo, warmChampagneBrassMat));
   dialCap.rotation.x = Math.PI / 2;
   pivotScrewGroup.add(dialCap);

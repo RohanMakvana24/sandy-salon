@@ -119,7 +119,7 @@ export function createLuxuryMarbleTextures(maxAnisotropy: number): {
         ang,
         36,
         14 + rand() * 8,
-        `rgba(165, 152, 130, ${(0.05 + rand() * 0.08).toFixed(3)})`,
+        `rgba(165, 152, 130, ${(0.1 + rand() * 0.1).toFixed(3)})`,
         1.1 + rand() * 1.6,
         'rgba(82, 82, 82, 0.35)'
       );
@@ -136,7 +136,7 @@ export function createLuxuryMarbleTextures(maxAnisotropy: number): {
         ang,
         40,
         12 + rand() * 10,
-        `rgba(222, 184, 114, ${(0.10 + rand() * 0.14).toFixed(3)})`,
+        `rgba(222, 184, 114, ${(0.18 + rand() * 0.17).toFixed(3)})`,
         0.75 + rand() * 1.15,
         'rgba(32, 32, 32, 0.4)'
       );
@@ -168,7 +168,7 @@ export function createLuxuryMarbleTextures(maxAnisotropy: number): {
 }
 
 /**
- * Generates procedural diagonal olive-green (#77795B) & warm ivory (#E8DDC8)
+ * Generates diagonal red, navy and warm ivory
  * spiral barber pole texture + matching emissive mask.
  */
 export function createBarberPoleTextures(maxAnisotropy: number): {
@@ -197,15 +197,15 @@ export function createBarberPoleTextures(maxAnisotropy: number): {
     eCtx.fillStyle = '#ffebc6';
     eCtx.fillRect(0, 0, w, h);
 
-    // Seamless diagonal olive stripes (wraps identically along X and Y)
+    // Seamless diagonal red and navy stripes (wraps identically along X and Y)
     const numStripes = 2;
     const stripePitch = w / numStripes;
 
     for (let rep = -3; rep <= 5; rep++) {
       const startX = rep * stripePitch;
 
-      // Olive stripe
-      aCtx.fillStyle = '#686b4c';
+      // Alternating stripe
+      aCtx.fillStyle = rep % 2 ? '#892a21' : '#192938';
       aCtx.beginPath();
       aCtx.moveTo(startX, 0);
       aCtx.lineTo(startX + stripePitch * 0.44, 0);
@@ -224,8 +224,8 @@ export function createBarberPoleTextures(maxAnisotropy: number): {
       aCtx.lineTo(startX + w + stripePitch * 0.44, h);
       aCtx.stroke();
 
-      // Dim olive stripe on emissive map so ivory bands glow warmest
-      eCtx.fillStyle = '#4e5038';
+      // Dim stripe on emissive map so ivory bands glow warmest
+      eCtx.fillStyle = '#140c09';
       eCtx.beginPath();
       eCtx.moveTo(startX, 0);
       eCtx.lineTo(startX + stripePitch * 0.44, 0);

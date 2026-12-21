@@ -181,10 +181,10 @@ export function createBarberChairAssembly(
       color: 0xffffff,
       map: albedoMap,
       bumpMap,
-      bumpScale: 0.016,
-      roughness: 0.42,
+      bumpScale: 0.024,
+      roughness: 0.58,
       metalness: 0.08,
-      clearcoat: 0.26,
+      clearcoat: 0.09,
       clearcoatRoughness: 0.38,
     })
   );
@@ -196,7 +196,7 @@ export function createBarberChairAssembly(
       bumpScale: 0.006,
       roughness: 0.36,
       metalness: 0.1,
-      clearcoat: 0.32,
+      clearcoat: 0.12,
       clearcoatRoughness: 0.32,
     })
   );
@@ -239,6 +239,7 @@ export function createBarberChairAssembly(
 
   const rootGroup = new THREE.Group();
   const chairGroup = new THREE.Group();
+  // Only the yoke and components above it swivel on the fixed hydraulic column.
   rootGroup.add(chairGroup);
 
   const enableShadow = (mesh: THREE.Mesh) => {
@@ -265,46 +266,49 @@ export function createBarberChairAssembly(
   ];
   const basePlateGeo = trackGeo(new THREE.LatheGeometry(basePoints, 48));
   const basePlateMesh = enableShadow(new THREE.Mesh(basePlateGeo, polishedChromeMat));
-  chairGroup.add(basePlateMesh);
+  rootGroup.add(basePlateMesh);
 
   // Base Floor Rubber Gasket Ring + Olive Trim Collar
   const gasketGeo = trackGeo(new THREE.TorusGeometry(0.675, 0.018, 12, 48));
   const gasketMesh = new THREE.Mesh(gasketGeo, darkGunmetalMat);
   gasketMesh.rotation.x = Math.PI / 2;
   gasketMesh.position.y = 0.018;
-  chairGroup.add(gasketMesh);
+  rootGroup.add(gasketMesh);
 
   const baseOliveRingGeo = trackGeo(new THREE.TorusGeometry(0.42, 0.012, 12, 48));
   const baseOliveRing = new THREE.Mesh(baseOliveRingGeo, mutedOliveAnodizedMat);
   baseOliveRing.rotation.x = Math.PI / 2;
   baseOliveRing.position.y = 0.112;
-  chairGroup.add(baseOliveRing);
+  rootGroup.add(baseOliveRing);
 
   // Telescoping Hydraulic Column & Shroud
   const outerColumnGeo = trackGeo(new THREE.CylinderGeometry(0.125, 0.138, 0.34, 32));
   const outerColumn = enableShadow(new THREE.Mesh(outerColumnGeo, darkGunmetalMat));
   outerColumn.position.y = 0.36;
-  chairGroup.add(outerColumn);
+  rootGroup.add(outerColumn);
 
   const innerPistonGeo = trackGeo(new THREE.CylinderGeometry(0.085, 0.085, 0.32, 32));
   const innerPiston = enableShadow(new THREE.Mesh(innerPistonGeo, polishedChromeMat));
   innerPiston.position.y = 0.56;
-  chairGroup.add(innerPiston);
+  rootGroup.add(innerPiston);
 
   // Foot Hydraulic Pump Lever & Step Pad
-  const pumpRodGeo = trackGeo(new THREE.CylinderGeometry(0.016, 0.016, 0.42, 16));
+  // Anchor the lever inside the hydraulic column and end it at the pedal axle.
+  const pumpPivot = new THREE.Vector3(-0.08, 0.35, -0.06);
+  const pedalCenter = new THREE.Vector3(-0.38, 0.22, -0.28);
+  const lever = pedalCenter.clone().sub(pumpPivot);
+  const pumpRodGeo = trackGeo(new THREE.CylinderGeometry(0.016, 0.016, lever.length(), 16));
   const pumpRod = enableShadow(new THREE.Mesh(pumpRodGeo, polishedChromeMat));
-  pumpRod.rotation.z = Math.PI / 3.1;
-  pumpRod.rotation.y = -0.55;
-  pumpRod.position.set(-0.24, 0.31, -0.18);
-  chairGroup.add(pumpRod);
+  pumpRod.position.lerpVectors(pumpPivot, pedalCenter, 0.5);
+  pumpRod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lever.normalize());
+  rootGroup.add(pumpRod);
 
   const pumpPedalGeo = trackGeo(new THREE.CylinderGeometry(0.045, 0.045, 0.11, 20));
   const pumpPedal = enableShadow(new THREE.Mesh(pumpPedalGeo, mutedOliveAnodizedMat));
-  pumpPedal.rotation.x = Math.PI / 2;
-  pumpPedal.rotation.z = -0.55;
-  pumpPedal.position.set(-0.38, 0.22, -0.28);
-  chairGroup.add(pumpPedal);
+  const axle = new THREE.Vector3(lever.z, 0, -lever.x).normalize();
+  pumpPedal.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axle);
+  pumpPedal.position.copy(pedalCenter);
+  rootGroup.add(pumpPedal);
 
   // Under-Seat Cast Iron & Olive Swivel Yoke Cradle
   const yokeGeo = trackGeo(createRoundedBoxGeometry(0.68, 0.11, 0.62, 0.04, 0.02));

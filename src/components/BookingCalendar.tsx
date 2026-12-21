@@ -103,21 +103,11 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
       role="group"
       aria-label="Appointment date selector"
       data-testid="booking-calendar"
-      className="p-5 sm:p-6 rounded-sm border border-[#77795B]/25 bg-[#151618] flex flex-col"
+      className="pos-panel"
     >
       {/* Month & Year Navigation */}
-      <div className="flex items-center justify-between border-b border-[#77795B]/20 pb-4 mb-4">
-        <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-[#989B74] block">
-            ASIA/KOLKATA TIMEZONE
-          </span>
-          <h4
-            data-testid="calendar-month-heading"
-            className="text-base sm:text-lg font-bold uppercase tracking-[0.06em] text-[#E8DDC8]"
-          >
-            {monthName}
-          </h4>
-        </div>
+      <div className="pos-month">
+        <h4 data-testid="calendar-month-heading">{monthName}</h4>
 
         <div className="flex items-center gap-2">
           <button
@@ -125,7 +115,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
             onClick={handlePrevMonth}
             aria-label="Previous month"
             data-testid="calendar-prev-month"
-            className="p-2 rounded-xs border border-[#77795B]/30 hover:border-[#989B74] hover:bg-[#77795B]/20 text-[#E8DDC8] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#989B74] cursor-pointer"
+            className="pos-arrow"
           >
             <svg
               className="w-3.5 h-3.5"
@@ -143,7 +133,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
             onClick={handleNextMonth}
             aria-label="Next month"
             data-testid="calendar-next-month"
-            className="p-2 rounded-xs border border-[#77795B]/30 hover:border-[#989B74] hover:bg-[#77795B]/20 text-[#E8DDC8] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#989B74] cursor-pointer"
+            className="pos-arrow"
           >
             <svg
               className="w-3.5 h-3.5"
@@ -163,7 +153,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
         {weekdays.map((wd) => (
           <span
             key={wd}
-            className="text-[10px] font-mono uppercase tracking-widest text-[#989B74]"
+            className="text-xs text-[#c9c1a8]"
           >
             {wd}
           </span>
@@ -178,7 +168,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
               <div
                 key={`empty-${idx}`}
                 aria-hidden="true"
-                className="h-10 sm:h-11"
+                
               />
             );
           }
@@ -192,15 +182,9 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
               disabled={isDisabled}
               data-testid={`calendar-day-${slot.dayNumber}`}
               onClick={() => onSelectDate(slot.dateString)}
-              className={`h-10 sm:h-11 rounded-xs text-xs sm:text-sm font-mono font-medium transition-all duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#989B74] ${
-                isDisabled
-                  ? 'text-[#E8DDC8]/20 bg-transparent cursor-not-allowed'
-                  : slot.isSelected
-                  ? 'bg-[#989B74] text-[#171819] font-bold shadow-[0_0_12px_rgba(152,155,116,0.5)]'
-                  : slot.isToday
-                  ? 'border border-[#989B74]/60 text-[#E8DDC8] hover:bg-[#77795B]/20 cursor-pointer'
-                  : 'text-[#E8DDC8]/85 hover:bg-[#77795B]/25 hover:text-[#E8DDC8] cursor-pointer'
-              }`}
+              aria-pressed={slot.isSelected}
+              data-today={slot.isToday || undefined}
+              className="pos-day"
             >
               {slot.dayNumber}
             </button>

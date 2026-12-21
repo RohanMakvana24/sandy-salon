@@ -1,0 +1,52 @@
+/* Footer: the name grown in hair on a barber's ivory sheet. */
+.salon-footer {
+  --ink: #1b1c18;
+  position: relative;
+  overflow: clip;
+  padding: clamp(28px, 4vw, 64px) clamp(20px, 4vw, 84px) 14px;
+  background: #ebe1cd;
+  color: var(--ink);
+  font: 500 clamp(16px, 1.15vw, 21px) var(--font-display);
+}
+.salon-top { position: relative; pointer-events: none; padding-bottom: clamp(16px, 1.6vw, 30px); display: flex; justify-content: space-between; gap: 24px; font-size: clamp(17px, 1.5vw, 27px); font-weight: 600; letter-spacing: -.01em; }
+.salon-top p + p { color: #5b5e42; text-align: right; }
+
+.salon-hair { position: relative; aspect-ratio: 3.4 / 1.12; margin: 0 0 clamp(-30px, -1vw, 0px); }
+.salon-hair canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+.salon-name { position: absolute; inset: 0; display: grid; place-items: center; font: 800 25vw/1 var(--font-display); letter-spacing: -.035em; }
+.salon-hair[data-grown] .salon-name { opacity: 0; }
+.salon-hair[data-plain] .salon-name { opacity: 1; }
+
+.salon-clippers { position: absolute; z-index: 1; top: 0; left: 0; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.salon-clippers[data-on] { opacity: 1; }
+.salon-clippers svg { display: block; margin: -8px 0 0 -32px; rotate: -14deg; transform-origin: 32px 8px; filter: drop-shadow(8px 14px 10px #2a201080); }
+@media (hover: hover) { .salon-hair canvas { cursor: none; } }
+@media (hover: none) { .salon-clippers svg { width: 44px; height: 130px; margin-left: -22px; transform-origin: 22px 6px; } }
+
+.salon-links, .salon-links nav, .salon-credit > div, .salon-footer a, .salon-credit button { display: flex; align-items: center; }
+.salon-footer a, .salon-credit button { gap: 8px; min-height: 48px; transition: color .25s, background .25s; }
+.salon-links { justify-content: space-between; gap: 24px; padding: clamp(16px, 1.6vw, 30px) 0; border-top: 1.5px solid var(--ink); }
+.salon-links nav { gap: clamp(20px, 4.5vw, 90px); font-size: 1.15em; font-weight: 600; }
+.salon-logo { justify-content: center; width: 1.85em; aspect-ratio: 1; border-radius: 10px; font-size: 1.6em; font-weight: 700; background: var(--ink); color: #ebe1cd; }
+.salon-footer .salon-book { padding: 4px 24px; min-height: 56px; border-radius: 12px; font-weight: 600; background: var(--ink); color: #f6eedd; white-space: nowrap; }
+.salon-footer .salon-book:hover { background: #5b5e42; }
+.salon-footer .salon-logo:hover { background: #5b5e42; color: #f6eedd; }
+.salon-links nav a:hover, .salon-credit :is(a, button):hover { color: #b4232a; }
+.salon-credit { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-top: 1px solid #1b1c1833; padding-top: 6px; }
+.salon-credit small { font-size: inherit; }
+.salon-credit a { justify-content: center; min-width: 48px; }
+.salon-credit button { justify-self: end; cursor: pointer; }
+.salon-footer :focus-visible { outline: 3px solid #5b5e42; outline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .salon-top { flex-direction: column; gap: 2px; }
+  .salon-top p + p { text-align: left; }
+  .salon-hair { margin: 6px -12px 10px; }
+  .salon-links { flex-wrap: wrap; }
+  .salon-links nav { order: 3; width: 100%; justify-content: space-between; gap: 4px; font-size: 1em; }
+  .salon-credit { grid-template-columns: 1fr auto; }
+  .salon-credit small { grid-row: 2; grid-column: span 2; padding-bottom: 10px; }
+}
+
+/* No hair, nothing to trim */
+.salon-footer:not(:has([data-grown])) .salon-top p + p { visibility: hidden; }

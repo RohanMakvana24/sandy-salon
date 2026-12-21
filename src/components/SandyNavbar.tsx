@@ -1,3 +1,4 @@
+import { SALON_LOCATION_CONFIG } from '../utils/contactConfig';
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ArrowRight, Menu, X, Phone, MapPin, Clock } from 'lucide-react';
@@ -157,12 +158,12 @@ export const SandyNavbar: React.FC<SandyNavbarProps> = ({
         <div
           className={`signboard-surface relative w-full transition-all duration-300 ${
             isScrolled
-              ? 'h-[62px] sm:h-[84px] lg:h-[96px]'
-              : 'h-[66px] sm:h-[92px] lg:h-[108px]'
+              ? 'h-[56px] sm:h-[72px] lg:h-[82px]'
+              : 'h-[60px] sm:h-[80px] lg:h-[92px]'
           }`}
         >
           {/* Three-Zone Architectural Navigation Container */}
-          <div className="relative z-10 w-full max-w-[1380px] mx-auto h-full px-4 sm:px-8 lg:px-14 flex items-center justify-between gap-4 sm:gap-6 lg:gap-10">
+          <div className="relative hero-align z-10 w-full max-w-[1380px] mx-auto h-full px-4 sm:px-8 lg:px-14 flex items-center justify-between gap-4 sm:gap-6 lg:gap-4 xl:gap-10">
             {/* LEFT: 3D Illuminated Sandy Men's Salon Logo */}
             <div ref={logoWrapRef} className="shrink-0">
               <IlluminatedLogo
@@ -175,7 +176,7 @@ export const SandyNavbar: React.FC<SandyNavbarProps> = ({
             {/* CENTER: Raised 3D Navigation Links */}
             <nav
               aria-label="Primary Salon Navigation"
-              className="hidden lg:flex items-center justify-center gap-8 xl:gap-11 shrink-0"
+              className="hidden lg:flex items-center justify-center gap-4 min-[1150px]:gap-8 xl:gap-11 shrink-0"
             >
               {NAV_ITEMS.map((item) => {
                 const isActive = activeId === item.id;
@@ -253,7 +254,7 @@ export const SandyNavbar: React.FC<SandyNavbarProps> = ({
         <div
           ref={stripRef}
           aria-hidden="true"
-          className="w-full h-[2px] signboard-led-strip origin-center"
+          className="w-full h-[1px] signboard-led-strip origin-center"
         />
       </header>
 
@@ -332,7 +333,7 @@ export const SandyNavbar: React.FC<SandyNavbarProps> = ({
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1.5 tabular-nums">
                 <Clock className="w-3.5 h-3.5 text-[#969972]" />
-                10:00 AM – 09:30 PM
+                {SALON_LOCATION_CONFIG.openingHours}
               </span>
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1.5 tabular-nums">

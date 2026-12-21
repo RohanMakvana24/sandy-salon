@@ -27,11 +27,11 @@ export interface GroomingServiceItem {
 export const SERVICES_SECTION_COPY = {
   exhibitionTitle: 'THE ART OF GROOMING',
   subtitle: 'Every detail matters. Every style tells a story.',
-  eyebrow: '04 / OUR SERVICES',
-  headlineLine1: 'PRECISION IN',
-  headlineLine2: 'EVERY DETAIL.',
+  eyebrow: '02 / OUR SERVICES',
+  headlineLine1: 'HAIRCUTS, BEARD',
+  headlineLine2: '& GROOMING.',
   supportingDescription:
-    'Explore grooming experiences crafted to elevate your individual style.',
+    'Choose a service to explore the tools and techniques behind it.',
 } as const;
 
 /**
@@ -179,3 +179,13 @@ export function computeServiceObjectPose(
     keyLightIntensity,
   };
 }
+
+// Indicative estimates for the service display, not confirmed booking charges.
+export const SERVICE_ESTIMATES = {
+  scissors: { label: 'Haircut', minutes: 45, price: 450 },
+  razor: { label: 'Beard Styling', minutes: 25, price: 250 },
+  bottle: { label: 'Hair Spa', minutes: 60, price: 900 },
+  dryer: { label: 'Hair Styling', minutes: 30, price: 350 },
+  skincare: { label: 'Skin Care', minutes: 50, price: 800 },
+  colorbowl: { label: 'Hair Color', minutes: 90, price: 1500 },
+} as const satisfies Record<Service3DObjectType, { label: string; minutes: number; price: number }>;

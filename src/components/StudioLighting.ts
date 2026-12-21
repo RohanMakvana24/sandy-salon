@@ -7,9 +7,8 @@ export interface StudioLightingRig {
   oliveRimLight: THREE.SpotLight;
   warmFillLight: THREE.DirectionalLight;
   hemiLight: THREE.HemisphereLight;
-  haloGlowLight: THREE.PointLight;
-  shelfAccentLight: THREE.PointLight;
-  poleAccentLight: THREE.PointLight;
+  mirrorLight: THREE.PointLight;
+  trolleyLight: THREE.PointLight;
   setReveal: (reveal: number) => void;
   dispose: () => void;
 }
@@ -27,7 +26,7 @@ export function createStudioLighting(
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
   const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTexture;
-  scene.environmentIntensity = 0.62;
+  scene.environmentIntensity = 0.4;
   pmremGenerator.dispose();
 
   // 2. Hemisphere Fill Light (Warm Ivory sky / Deep Charcoal studio ground)
@@ -35,8 +34,8 @@ export function createStudioLighting(
   hemiLight.position.set(0, 6, 0);
   scene.add(hemiLight);
 
-  // 3. Overhead Warm Key Spotlight from the suspended ceiling lamp
-  const keySpotLight = new THREE.SpotLight(0xffe1ae, 34, 15, Math.PI / 4.2, 0.62, 1.4);
+  // 3. Overhead Warm Key Spotlight from above the chair
+  const keySpotLight = new THREE.SpotLight(0xffedd4, 17, 15, Math.PI / 4.2, 0.62, 1.4);
   keySpotLight.position.set(0.35, 3.15, 0.85);
   const keySpotTarget = new THREE.Object3D();
   keySpotTarget.position.set(0, 0.92, 0.05);
@@ -54,9 +53,9 @@ export function createStudioLighting(
   }
   scene.add(keySpotLight);
 
-  // 4. Golden Rim Spotlight behind character & chair (kisses hat brim, shoulders, chrome)
-  const oliveRimLight = new THREE.SpotLight(0xffcb74, 24, 12, Math.PI / 3.0, 0.72, 1.3);
-  oliveRimLight.position.set(-1.55, 2.35, -1.85);
+  // 4. Golden rim light along the hair, shoulders and chrome.
+  const oliveRimLight = new THREE.SpotLight(0xffcb74, 13, 12, Math.PI / 3.0, 0.72, 1.3);
+  oliveRimLight.position.set(-1.55, 2.35, -0.95);
   const rimTarget = new THREE.Object3D();
   rimTarget.position.set(0, 1.12, 0);
   scene.add(rimTarget);
@@ -68,28 +67,24 @@ export function createStudioLighting(
   warmFillLight.position.set(-2.6, 1.95, 3.9);
   scene.add(warmFillLight);
 
-  // 6. Localized Warm Architectural Accents (halo backglow, barber pole, left shelf)
-  const haloGlowLight = new THREE.PointLight(0xffc96b, 3.6, 4.8, 1.6);
-  haloGlowLight.position.set(0, 1.35, -0.78);
-  scene.add(haloGlowLight);
+  // 6. Warm accents for the mirror and trolley
+  const mirrorLight = new THREE.PointLight(0xffc96b, 3.6, 4.8, 1.6);
+  mirrorLight.position.set(0, 1.35, -0.78);
+  scene.add(mirrorLight);
 
-  const poleAccentLight = new THREE.PointLight(0xffdca0, 2.4, 3.6, 1.6);
-  poleAccentLight.position.set(1.88, 1.62, -0.72);
-  scene.add(poleAccentLight);
+  const trolleyLight = new THREE.PointLight(0xffdca0, 1.1, 3.6, 1.6);
+  trolleyLight.position.set(1.88, 1.62, -0.72);
+  scene.add(trolleyLight);
 
-  const shelfAccentLight = new THREE.PointLight(0xffcf78, isMobile ? 0 : 2.8, 3.8, 1.6);
-  shelfAccentLight.position.set(-3.25, 1.32, -0.58);
-  scene.add(shelfAccentLight);
 
   const setReveal = (reveal: number) => {
     const r = Math.max(0.1, Math.min(1, reveal));
-    keySpotLight.intensity = 34 * r;
-    oliveRimLight.intensity = 24 * r;
+    keySpotLight.intensity = 17 * r;
+    oliveRimLight.intensity = 13 * r;
     warmFillLight.intensity = 1.32 * (0.35 + 0.65 * r);
     hemiLight.intensity = 0.46 * (0.35 + 0.65 * r);
-    haloGlowLight.intensity = 3.6 * r;
-    poleAccentLight.intensity = 2.4 * r;
-    shelfAccentLight.intensity = (isMobile ? 0 : 2.8) * r;
+    mirrorLight.intensity = 3.6 * r;
+    trolleyLight.intensity = 1.1 * r;
   };
 
   return {
@@ -98,9 +93,8 @@ export function createStudioLighting(
     oliveRimLight,
     warmFillLight,
     hemiLight,
-    haloGlowLight,
-    shelfAccentLight,
-    poleAccentLight,
+    mirrorLight,
+    trolleyLight,
     setReveal,
     dispose: () => {
       envTexture.dispose();

@@ -5,6 +5,7 @@ import {
   SALON_LOCATION_CONFIG,
   FOOTER_NAV_LINKS,
   getVerifiedContactRows,
+  isSalonOpen,
 } from './contactConfig';
 
 test('Phase 9 location copy matches exact specifications', () => {
@@ -36,9 +37,8 @@ test('FOOTER_NAV_LINKS contains all real existing website section links in order
   const ids = FOOTER_NAV_LINKS.map((link) => link.id);
   assert.deepEqual(ids, [
     'home',
-    'about',
     'services',
-    'difference',
+    'about',
     'gallery',
     'testimonials',
     'booking',
@@ -73,7 +73,7 @@ test('getVerifiedContactRows filters and formats verified contact items with pro
 
   assert.equal(rows[4].id, 'hours');
   assert.equal(rows[4].label, 'OPENING HOURS');
-  assert.equal(rows[4].value, 'Monday – Sunday: 10:00 AM – 09:30 PM');
+  assert.equal(rows[4].value, 'Monday – Friday: 10:00 AM – 09:30 PM · Saturday – Sunday: 09:30 AM – 10:00 PM');
 });
 
 test('getVerifiedContactRows omits fields gracefully when values are empty', () => {
@@ -88,4 +88,15 @@ test('getVerifiedContactRows omits fields gracefully when values are empty', () 
   assert.equal(rows.some((r) => r.id === 'follow'), false);
   assert.equal(rows.some((r) => r.id === 'whatsapp'), false);
   assert.equal(rows.length, 3);
+});
+
+test('salon status follows Rajkot opening and closing times on weekdays and weekends', () => {
+  for (const [date, before, start, last, end] of [
+    ['2026-12-18', '09:59', '10:00', '21:29', '21:30'],
+    ['2026-12-19', '09:29', '09:30', '21:59', '22:00'],
+    ['2026-12-20', '09:29', '09:30', '21:59', '22:00'],
+  ]) {
+    const open = (time: string) => isSalonOpen(new Date(`${date}T${time}:00+05:30`));
+    assert.deepEqual([before, start, last, end].map(open), [false, true, true, false]);
+  }
 });

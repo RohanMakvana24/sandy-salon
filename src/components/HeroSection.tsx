@@ -1,7 +1,10 @@
+import { HaircutPicker } from './HaircutPicker';
+import './hero-tree.css';
+import type { Haircut } from './hero-3d/Hairstyles';
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ChairViewPreset, clampNormalized } from '../utils/heroKinematics';
+import { ChairViewPreset, clampNormalized, dragToYaw } from '../utils/heroKinematics';
 import { HeroTypography } from './HeroTypography';
 import { BarberChairScene } from './BarberChairScene';
 import { ScrollIndicator } from './ScrollIndicator';
@@ -21,6 +24,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const bgGlowRef = useRef<HTMLDivElement | null>(null);
   const typographyColRef = useRef<HTMLDivElement | null>(null);
 
+  const [haircut, setHaircut] = useState<Haircut>('Quiff');
   const [pointer, setPointer] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [entranceProgress, setEntranceProgress] = useState<number>(1);
@@ -51,7 +55,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       return;
     }
 
-    const animState = { lightAndCamera: 0.25 };
+    const animState = { reveal: 0.25 };
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
@@ -68,15 +72,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         );
       }
 
-      // 3 & 4. Overhead spotlight illuminates chair & 3D chair emerges with gentle camera glide
+      // 3 & 4. Overhead spotlight illuminates chair & 3D chair emerges
       tl.to(
         animState,
         {
-          lightAndCamera: 1,
+          reveal: 1,
           duration: 1.15,
           ease: 'power2.out',
           onUpdate: () => {
-            setEntranceProgress(animState.lightAndCamera);
+            setEntranceProgress(animState.reveal);
           },
         },
         0.05
@@ -167,16 +171,35 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     return () => ctx.revert();
   }, []);
 
+  const swivel = useRef(0);
+  const drag = useRef<{ id: number; x: number; angle: number; width: number } | null>(null);
+
+  const selectPreset = (preset: ChairViewPreset) => {
+    const turn = 2 * Math.PI;
+    swivel.current = Math.round(swivel.current / turn) * turn;
+    setActivePreset(preset);
+  };
+
   const pointerPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  // Resume hover from the last dragged pose instead of jumping to the release position.
+  const hoverOrigin = useRef<{ x: number; y: number } | null>({ x: 0, y: 0 });
   const isPointerDirtyRef = useRef(false);
   const isScrollDirtyRef = useRef(false);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (drag.current || e.pointerType === 'touch') return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const normX = clampNormalized(((e.clientX - rect.left) / rect.width) * 2 - 1);
     const normY = clampNormalized(((e.clientY - rect.top) / rect.height) * 2 - 1);
-    pointerPosRef.current = { x: normX, y: normY };
+    hoverOrigin.current ??= {
+      x: normX - pointerPosRef.current.x,
+      y: normY - pointerPosRef.current.y,
+    };
+    pointerPosRef.current = {
+      x: clampNormalized(normX - hoverOrigin.current.x),
+      y: clampNormalized(normY - hoverOrigin.current.y),
+    };
 
     if (!isPointerDirtyRef.current) {
       isPointerDirtyRef.current = true;
@@ -188,20 +211,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   };
 
   const handlePointerLeave = () => {
+    hoverOrigin.current = { x: 0, y: 0 };
     pointerPosRef.current = { x: 0, y: 0 };
     setPointer({ x: 0, y: 0 });
-  };
-
-  const handleScrollDown = () => {
-    const aboutEl = document.getElementById('about');
-    if (aboutEl) {
-      aboutEl.scrollIntoView({ behavior: 'smooth' });
-      return;
-    }
-    window.scrollTo({
-      top: Math.round(window.innerHeight * 0.85),
-      behavior: 'smooth',
-    });
   };
 
   const handleExploreServicesClick = () => {
@@ -219,8 +231,30 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       className="relative w-full min-h-screen bg-[#101113] pt-[74px] sm:pt-[98px] lg:pt-[112px] flex flex-col justify-between overflow-hidden"
     >
       {/* Full-Bleed Real-Time 3D Salon Studio Canvas (Stacked cleanly on <lg, Full-Bleed on lg+) */}
-      <div className="order-2 lg:order-none relative lg:absolute lg:inset-0 z-0 w-full h-[430px] sm:h-[510px] lg:h-full">
+      <div
+        className="order-2 lg:order-none relative lg:absolute lg:inset-0 z-0 w-full h-[430px] sm:h-[510px] lg:h-full cursor-grab active:cursor-grabbing"
+        style={{ touchAction: 'pan-y pinch-zoom' }}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0 || drag.current) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = {
+            id: e.pointerId, x: e.clientX, angle: swivel.current, width: e.currentTarget.clientWidth,
+          };
+        }}
+        onPointerMove={(e) => {
+          const start = drag.current;
+          if (start?.id !== e.pointerId) return;
+          swivel.current = start.angle + dragToYaw(e.clientX - start.x, start.width);
+        }}
+        onLostPointerCapture={(e) => {
+          if (drag.current?.id !== e.pointerId) return;
+          drag.current = null;
+          if (e.pointerType !== 'touch') hoverOrigin.current = null;
+        }}
+      >
         <BarberChairScene
+          haircut={haircut}
+          swivel={swivel}
           pointerX={pointer.x}
           pointerY={pointer.y}
           scrollProgress={scrollProgress}
@@ -229,6 +263,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           isMobile={isMobile}
         />
 
+        <div className="pointer-events-none absolute inset-x-0 bottom-[2%] z-[2] flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.18em] text-[#f2d8a5] lg:bottom-[7%] lg:left-[calc(50%+31vh-clamp(0px,12vw-192px,5vw))] lg:right-auto lg:-translate-x-1/2 whitespace-nowrap">
+          <span aria-hidden="true">⟵</span> 360° drag to rotate <span aria-hidden="true">⟶</span>
+        </div>
+
         {/* Subtle Atmospheric Dark Scrim on Left for Text Legibility (Desktop Full-Bleed) */}
         <div
           ref={bgGlowRef}
@@ -236,7 +274,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           className="pointer-events-none hidden lg:block absolute inset-0 z-[1]"
           style={{
             background:
-              'linear-gradient(90deg, rgba(12, 13, 15, 0.86) 0%, rgba(12, 13, 15, 0.72) 32%, rgba(12, 13, 15, 0.28) 54%, rgba(12, 13, 15, 0.04) 72%, rgba(12, 13, 15, 0.22) 100%)',
+              'linear-gradient(90deg, rgba(12, 13, 15, 0.32) 0%, rgba(12, 13, 15, 0.48) 28%, rgba(12, 13, 15, 0.08) 52%, rgba(12, 13, 15, 0.04) 72%, rgba(12, 13, 15, 0.22) 100%)',
           }}
         />
 
@@ -252,24 +290,25 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       </div>
 
       {/* Main Two-Column Hero Content Layer */}
-      <div className="order-1 lg:order-none relative z-10 w-full max-w-[1380px] mx-auto lg:flex-1 px-5 sm:px-8 lg:px-14 pt-4 pb-2 sm:py-6 lg:py-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-4 lg:gap-8 pointer-events-none">
+      <div className="hero-align order-1 lg:order-none relative z-10 w-full max-w-[1380px] mx-auto lg:flex-1 px-5 sm:px-8 lg:px-14 pt-4 pb-2 sm:py-6 lg:py-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-4 lg:gap-8 pointer-events-none">
         {/* LEFT COLUMN: Editorial Typography, CTAs & Studio Camera Controls */}
         <div
           ref={typographyColRef}
-          className="lg:col-span-6 xl:col-span-5 pointer-events-auto"
+          className="relative lg:col-span-6 xl:col-span-5 pointer-events-auto"
         >
           <HeroTypography
             onBookExperience={onBookExperience}
             onExploreServices={handleExploreServicesClick}
             activePreset={activePreset}
-            onChangePreset={setActivePreset}
+            onChangePreset={selectPreset}
           />
+          <HaircutPicker value={haircut} onChange={setHaircut} />
         </div>
       </div>
 
       {/* Bottom Minimal Scroll Indicator */}
       <div className="order-3 lg:order-none relative z-10">
-        <ScrollIndicator onScrollDown={handleScrollDown} />
+        <ScrollIndicator onScrollDown={onExploreServices} />
       </div>
     </section>
   );

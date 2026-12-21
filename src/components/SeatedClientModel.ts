@@ -1,3 +1,4 @@
+import { createHair, Haircut, haircuts } from './hero-3d/Hairstyles';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -7,6 +8,7 @@ export interface SeatedClientRig {
   chestBreathGroup: THREE.Group;
   headGroup: THREE.Group;
   updatePose: (params: {
+    haircut: Haircut;
     reclineAngle: number;
     elapsed: number;
     pointerX: number;
@@ -87,13 +89,13 @@ function orientBoneBasisWorld(
 }
 
 /**
- * Recolors the embedded suit/footwear/headwear texture on a 2D canvas so garment
+ * Recolors the embedded suit/footwear texture on a 2D canvas so garment
  * pixels match Sandy Men's Salon palette (Charcoal-Black, Muted Olive #77795B, Warm Ivory #E8DDC8)
  * while preserving every real fabric wrinkle, button, stitch, and shirt collar.
  */
 function recolorGarmentTextureToBrandPalette(
   origTex: THREE.Texture,
-  mode: 'top' | 'bottom' | 'footwear' | 'headwear',
+  mode: 'top' | 'bottom' | 'footwear',
   maxAnisotropy: number
 ): THREE.CanvasTexture | null {
   const img = origTex.image as HTMLImageElement | HTMLCanvasElement | ImageBitmap | undefined;
@@ -115,22 +117,6 @@ function recolorGarmentTextureToBrandPalette(
     const b = data[i + 2];
 
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-
-    if (mode === 'headwear') {
-      // Muted Olive Fedora Hat with deep espresso-charcoal hatband/hair
-      if (g >= r * 0.9 && lum > 0.14) {
-        const scale = 0.42 + lum * 0.72;
-        data[i] = Math.min(255, Math.floor(118 * scale));
-        data[i + 1] = Math.min(255, Math.floor(121 * scale));
-        data[i + 2] = Math.min(255, Math.floor(86 * scale));
-      } else {
-        const v = Math.floor(lum * 42 + 12);
-        data[i] = v + 2;
-        data[i + 1] = v + 1;
-        data[i + 2] = v;
-      }
-      continue;
-    }
 
     if (mode === 'footwear') {
       // Polished onyx-black leather dress shoes
@@ -258,6 +244,7 @@ export function createSeatedClientRig(
 
   const customTextures: THREE.Texture[] = [];
 
+  const hair = new Map<Haircut, THREE.Mesh>();
   let loadedScene: THREE.Group | null = null;
   const bones = new Map<string, THREE.Object3D>();
   const restQuats = new Map<string, THREE.Quaternion>();
@@ -449,16 +436,8 @@ export function createSeatedClientRig(
           const mat = mesh.material as THREE.MeshStandardMaterial;
           if (!mat) return;
 
-          if (mat.name === 'Wolf3D_Headwear' && mat.map) {
-            const recolored = recolorGarmentTextureToBrandPalette(
-              mat.map,
-              'headwear',
-              maxAnisotropy
-            );
-            if (recolored) {
-              customTextures.push(recolored);
-              mat.map = recolored;
-            }
+          if (mat.name === 'Wolf3D_Headwear') {
+            mesh.visible = false;
           } else if (mat.name === 'Wolf3D_Beard') {
             mat.color.setHex(0x231d19);
             mat.roughness = 0.5;
@@ -515,6 +494,15 @@ export function createSeatedClientRig(
         }
       }
 
+      const head = bones.get('Head');
+      if (head) {
+        for (const style of haircuts) {
+          const mesh = createHair(style);
+          mesh.visible = style === haircuts[0];
+          head.add(mesh);
+          hair.set(style, mesh);
+        }
+      }
       solveFullSeatedPose(0.18);
       lowerBodyGroup.add(model);
 
@@ -529,6 +517,7 @@ export function createSeatedClientRig(
   );
 
   const updatePose: SeatedClientRig['updatePose'] = ({
+    haircut,
     reclineAngle,
     elapsed,
     pointerX,
@@ -537,8 +526,17 @@ export function createSeatedClientRig(
   }) => {
     if (!loadedScene) return;
 
+    for (const [style, mesh] of hair) mesh.visible = style === haircut;
+
     if (Math.abs(reclineAngle - lastSolvedRecline) > 0.0015) {
-      solveFullSeatedPose(reclineAngle);
+      // The rig targets are relative to the unrotated chair, just as at load time.
+      // Solve outside the rotating parent so its yaw isn't applied to the joints twice.
+      lowerBodyGroup.remove(loadedScene);
+      try {
+        solveFullSeatedPose(reclineAngle);
+      } finally {
+        lowerBodyGroup.add(loadedScene);
+      }
     }
 
     const headBone = bones.get('Head');

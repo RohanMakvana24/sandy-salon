@@ -1,155 +1,157 @@
-import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { LOCATION_SECTION_COPY } from '../utils/contactConfig';
-import { LocationHeading } from './LocationHeading';
-import { SalonContactDetails } from './SalonContactDetails';
-import { InteractiveLocationMap } from './InteractiveLocationMap';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, LocateFixed, Phone, Plus } from 'lucide-react';
+import { useInView, useReducedMotion } from 'motion/react';
+import { branches, closestBranch, pins } from '../utils/branches';
+import { LOCATION_SECTION_COPY as copy } from '../utils/contactConfig';
+import { makeCity } from './CityStage';
+import './city-locator.css';
 
-gsap.registerPlugin(ScrollTrigger);
+const formatPhone = (phone: string) => `${phone.slice(0, 5)} ${phone.slice(5)}`;
 
-export const ContactLocationSection: React.FC = () => {
-  const sectionRef = useRef<HTMLElement | null>(null);
+/** A model of Rajkot with a barber pole at every salon. Choose one and the camera goes there. */
+export function ContactLocationSection() {
+  const [index, setIndex] = useState(-1);
+  const [status, setStatus] = useState('');
+  const [pending, setPending] = useState(false);
+  const [paths, setPaths] = useState<string[]>([]);
+  const [flat, setFlat] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const labels = useRef<(HTMLButtonElement | null)[]>([]);
+  const city = useRef<ReturnType<typeof makeCity> | null>(null);
+  const lookup = useRef(0);
+  const reduced = Boolean(useReducedMotion());
+  const near = useInView(stage, { once: true, margin: '900px' });
+
+  const choose = (next: number) => {
+    lookup.current++;
+    setPending(false);
+    setStatus('');
+    setIndex(next);
+  };
 
   useEffect(() => {
-    const sectionEl = sectionRef.current;
-    if (!sectionEl) return;
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      const scrollTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionEl,
-          start: 'top 82%',
-          toggleActions: 'play none none none',
-        },
+    if (!near) return;
+    const controller = new AbortController();
+    try {
+      city.current = makeCity({
+        host: stage.current!,
+        labels: labels.current.filter((label) => label !== null),
+        reduced,
+        onPick: choose,
+        onLost: () => setFlat(true),
       });
-
-      // 1. Eyebrow appears
-      scrollTl.fromTo(
-        '[data-loc-reveal="eyebrow"]',
-        { y: 16, autoAlpha: 0 },
-        { y: 0, autoAlpha: 1, duration: 0.6, ease: 'power3.out' }
-      );
-
-      // 2. Main headline reveals line by line
-      scrollTl.fromTo(
-        '[data-loc-reveal="headline-line"]',
-        { yPercent: 105, autoAlpha: 0 },
-        {
-          yPercent: 0,
-          autoAlpha: 1,
-          duration: 0.85,
-          stagger: 0.12,
-          ease: 'power3.out',
-        },
-        '-=0.3'
-      );
-
-      // 3. Supporting description fades upward
-      scrollTl.fromTo(
-        '[data-loc-reveal="description"]',
-        { y: 20, autoAlpha: 0 },
-        { y: 0, autoAlpha: 1, duration: 0.7, ease: 'power2.out' },
-        '-=0.5'
-      );
-
-      // 4. Accent line illuminates
-      scrollTl.fromTo(
-        '[data-loc-reveal="accent-line"]',
-        { scaleX: 0, autoAlpha: 0 },
-        { scaleX: 1, autoAlpha: 1, duration: 0.65, ease: 'power3.out' },
-        '-=0.4'
-      );
-
-      // 5. Details panel emerges with subtle depth
-      scrollTl.fromTo(
-        '[data-loc-reveal="details-panel"]',
-        { y: 28, autoAlpha: 0 },
-        { y: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out' },
-        '-=0.4'
-      );
-
-      // 6. Map container reveals
-      scrollTl.fromTo(
-        '[data-loc-reveal="map-container"]',
-        { y: 32, scale: 0.98, autoAlpha: 0 },
-        {
-          y: 0,
-          scale: 1,
-          autoAlpha: 1,
-          duration: 0.9,
-          ease: 'power3.out',
-        },
-        '-=0.6'
-      );
-
-      // 7. Contact rows appear sequentially
-      scrollTl.fromTo(
-        '[data-loc-reveal="contact-row"]',
-        { x: -12, autoAlpha: 0 },
-        {
-          x: 0,
-          autoAlpha: 1,
-          duration: 0.5,
-          stagger: 0.08,
-          ease: 'power2.out',
-        },
-        '-=0.5'
-      );
-    }, sectionEl);
-
+    } catch {
+      setFlat(true);
+    }
+    fetch('/rajkot-roads.json', { signal: controller.signal })
+      .then((response) => response.json())
+      .then((roads: string[]) => {
+        setPaths(roads);
+        city.current?.load(roads);
+      })
+      .catch(() => {
+        // The poles, names and links work without the streets.
+      });
     return () => {
-      ctx.revert();
+      controller.abort();
+      city.current?.dispose();
+      city.current = null;
     };
-  }, []);
+  }, [near, reduced]);
+
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else city.current?.select(index);
+  }, [index]);
+
+  useEffect(() => () => { lookup.current++; }, []);
+
+  function nearest() {
+    if (!navigator.geolocation) {
+      setStatus('Your location is not available. Choose a salon from the list.');
+      return;
+    }
+    const id = ++lookup.current;
+    setPending(true);
+    setStatus('Finding your nearest salon…');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (lookup.current !== id) return;
+        const result = closestBranch(coords.latitude, coords.longitude);
+        choose(result.index);
+        setStatus(`${branches[result.index].name} is closest, ${result.km.toFixed(1)} km away in a straight line.`);
+      },
+      () => {
+        if (lookup.current !== id) return;
+        setPending(false);
+        setStatus('We could not get your location. Allow location access and try again, or choose a salon.');
+      },
+      { timeout: 9500, maximumAge: 60000 },
+    );
+  }
 
   return (
-    <section
-      id={LOCATION_SECTION_COPY.sectionId}
-      ref={sectionRef}
-      aria-label="09 / Visit Sandy — Your Next Destination"
-      className="relative w-full bg-[#171819] text-[#E8DDC8] overflow-hidden py-24 sm:py-32 lg:py-40"
-    >
-      {/* Top Hairline Transition from Booking Section */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#77795B]/40 to-transparent"
-      />
-
-      {/* Subtle Ambient Architectural Lighting Field */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 60% 50% at 75% 45%, rgba(119, 121, 91, 0.08) 0%, rgba(23, 24, 25, 0) 70%), radial-gradient(ellipse 50% 40% at 20% 70%, rgba(255, 244, 222, 0.04) 0%, rgba(23, 24, 25, 0) 65%)',
-        }}
-      />
-
-      {/* Main Spacious Container */}
-      <div className="relative z-10 w-full max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-14 flex flex-col gap-12 sm:gap-16 lg:gap-20">
-        {/* Section Heading */}
-        <LocationHeading />
-
-        {/* Split-Screen Location & Map Architecture */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
-          {/* Left Column: Salon Information & Editorial Rows */}
-          <div className="lg:col-span-5 flex flex-col justify-between">
-            <SalonContactDetails />
-          </div>
-
-          {/* Right Column: Interactive Map & Directions */}
-          <div className="lg:col-span-7 flex flex-col justify-center">
-            <InteractiveLocationMap />
-          </div>
-        </div>
+    <section id={copy.sectionId} className="city" aria-labelledby="city-title">
+      <div ref={stage} className="city-stage" data-flat={flat || undefined}>
+        {flat ? (
+          <svg viewBox="-420 -400 840 800" aria-hidden>
+            {paths.map((d, i) => <path key={i} d={d} strokeWidth={[0.9, 2, 4][i]} stroke={['#7c7f5c', '#b5a878', '#e3cf9b'][i]} />)}
+            {pins.map(({ x, y }, i) => <circle key={i} cx={x} cy={-y} r={index === i ? 16 : 10} fill={index === i ? '#b4232a' : '#f6eedd'} />)}
+          </svg>
+        ) : (
+          branches.map((branch, i) => (
+            <button key={branch.name} ref={(el) => { labels.current[i] = el; }} type="button" tabIndex={-1} aria-hidden
+              className="city-tag" data-on={index === i || undefined} onClick={() => choose(i)}>
+              {branch.name}
+            </button>
+          ))
+        )}
       </div>
+
+      <div className="city-panel">
+        <p className="city-eyebrow">{copy.eyebrow}</p>
+        <h2 id="city-title">
+          {copy.headlineLine1} <span>{copy.headlineLine2}</span>
+        </h2>
+
+        <ul>
+          {branches.map((branch, i) => {
+            const open = index === i;
+            return (
+              <li key={branch.name} data-open={open || undefined}>
+                <h3>
+                  <button type="button" aria-expanded={open} aria-controls={`salon-${i}`} onClick={() => choose(open ? -1 : i)}>
+                    {branch.name} <Plus aria-hidden />
+                  </button>
+                </h3>
+                <div id={`salon-${i}`} className="city-more" inert={!open}>
+                  <div>
+                    <p>{branch.address}, Rajkot</p>
+                    <a className="city-go" target="_blank" rel="noopener noreferrer"
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${branch.lat},${branch.lng}`}>
+                      Get directions <ArrowUpRight size={19} aria-hidden />
+                    </a>
+                    <a href={`tel:+91${branch.phone}`} aria-label={`Call ${branch.name}, ${formatPhone(branch.phone)}`}>
+                      <Phone size={17} aria-hidden /> {formatPhone(branch.phone)}
+                    </a>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <button type="button" className="city-near" onClick={nearest} disabled={pending}>
+          <LocateFixed size={20} aria-hidden /> Find my nearest salon
+        </button>
+        <p role="status">{status}</p>
+      </div>
+
+      <small className="city-credit">
+        <a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a>{' '}
+        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+      </small>
     </section>
   );
-};
+}

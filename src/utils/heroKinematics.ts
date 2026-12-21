@@ -1,6 +1,5 @@
 export interface ChairStudioPose {
   chairRotY: number;
-  chairRotX: number;
   cameraX: number;
   cameraY: number;
   cameraZ: number;
@@ -25,7 +24,6 @@ export const HERO_COPY = {
 } as const;
 
 export const MAX_POINTER_ROT_Y = 0.34; // ~19.5 deg max yaw from pointer
-export const MAX_POINTER_ROT_X = 0.11; // ~6.3 deg max pitch from pointer
 export const BASE_CHAIR_ROT_Y = -0.34; // Angled ¾ luxury studio presentation facing toward headline
 
 export function clampNormalized(value: number): number {
@@ -49,12 +47,36 @@ export function dampValue(
   return current + (target - current) * factor;
 }
 
+// Exact critically damped spring step. Preserve velocity when the target changes.
+export function createMotionFollower(initial: number, rate = 11, maxSpeed = Infinity) {
+  // Limit spring extension so a fast swipe cannot build excessive velocity.
+  const limit = (2 * maxSpeed) / rate;
+  let value = initial;
+  let velocity = 0;
+  return (target: number, dt: number) => {
+    if (!Number.isFinite(dt) || dt <= 0) return value;
+    const offset = Math.max(-limit, Math.min(limit, value - target));
+    const slope = velocity + rate * offset;
+    const decay = Math.exp(-rate * dt);
+    value += (offset + slope * dt) * decay - offset;
+    velocity = (velocity - rate * slope * dt) * decay;
+    return value;
+  };
+}
+
+// Keep turns unwrapped so crossing 360 degrees never reverses the spring.
+export function dragToYaw(dx: number, width: number): number {
+  const turnWidth = Math.min(640, Math.max(240, width * 0.8));
+  return (dx / turnWidth) * 2 * Math.PI;
+}
+
 export function computeTargetChairPose(params: {
   pointerX: number;
   pointerY: number;
   scrollProgress: number;
   isMobile?: boolean;
   preset?: ChairViewPreset;
+  swivel?: number;
 }): ChairStudioPose {
   const px = clampNormalized(params.pointerX);
   const py = clampNormalized(params.pointerY);
@@ -65,42 +87,30 @@ export function computeTargetChairPose(params: {
 
   let presetRotYOffset = 0;
   let presetRecline = 0.18;
-  let presetCamZOffset = 0;
 
   if (preset === 'recline') {
     presetRotYOffset = -0.26;
     presetRecline = 0.52;
-    presetCamZOffset = -0.24;
   } else if (preset === 'profile') {
     presetRotYOffset = -0.74;
     presetRecline = 0.22;
-    presetCamZOffset = -0.14;
   }
 
   // Chair rotates gently toward cursor + gradual scroll rotation
   const chairRotY =
     BASE_CHAIR_ROT_Y +
+    (params.swivel ?? 0) +
     presetRotYOffset +
     px * MAX_POINTER_ROT_Y * mobileFactor +
     scroll * 0.55;
 
-  const chairRotX = py * MAX_POINTER_ROT_X * mobileFactor + scroll * 0.05;
 
-  // Full-bleed desktop framing places chair/platform cleanly on right (~66% X)
-  // while keeping far-left shelf & dark vignette behind the typography column.
-  // Mobile centers the entire studio chair & platform cleanly.
-  const baseCamX = isMobile ? 0 : -1.06;
-  const baseLookX = isMobile ? 0 : -1.04;
-  const baseCamY = isMobile ? 1.38 : 1.44;
-  const baseLookY = isMobile ? 1.06 : 1.16;
-  const baseCamZ = isMobile ? 5.85 : 5.38;
-
-  const cameraX = baseCamX + px * 0.26 * mobileFactor;
-  const cameraY = baseCamY - py * 0.11 * mobileFactor + scroll * 0.14;
-  const cameraZ = baseCamZ + presetCamZOffset - scroll * 0.52;
-
-  const lookTargetX = baseLookX + px * 0.08 * mobileFactor;
-  const lookTargetY = baseLookY - py * 0.04 * mobileFactor;
+  // Keep the room fixed, with the chair centered on mobile and right of the desktop copy.
+  const cameraX = isMobile ? 0 : -1.13;
+  const cameraY = isMobile ? 1.38 : 1.44;
+  const cameraZ = isMobile ? 5.85 : 5.72;
+  const lookTargetX = isMobile ? 0 : -1.11;
+  const lookTargetY = isMobile ? 1.06 : 1.16;
   const lookTargetZ = -0.18;
 
   // Overhead spotlight reacts subtly to cursor parallax & scroll
@@ -109,7 +119,6 @@ export function computeTargetChairPose(params: {
 
   return {
     chairRotY,
-    chairRotX,
     cameraX,
     cameraY,
     cameraZ,

@@ -24,7 +24,8 @@ export function createCurvedLeafGeometry(
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
-    const t = y / length; // 0 at stem, 1 at tip
+    // Float32 translation can leave the stem slightly below zero.
+    const t = THREE.MathUtils.clamp(y / length, 0, 1);
 
     // Taper width smoothly at stem and sharp tip
     const taper = Math.sin(Math.pow(t, 0.72) * Math.PI);
@@ -279,7 +280,7 @@ export function createAnimatedBarberPole(
   bottomCap.position.y = -0.285;
   group.add(bottomCap);
 
-  // Internal rotating olive (#77795B) & ivory (#E8DDC8) spiral cylinder
+  // Internal rotating red, navy and ivory spiral cylinder
   const poleTex = createBarberPoleTextures(maxAnisotropy);
   tracker.trackTex(poleTex.map);
   tracker.trackTex(poleTex.emissiveMap);

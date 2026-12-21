@@ -18,9 +18,6 @@ export const DIFFERENCE_SECTION_COPY = {
   headlineLine2: 'A STATEMENT.',
   supportingDescription:
     'Where precision, personal style, and thoughtful grooming come together.',
-  bottomStatementLabel: 'THE SANDY PHILOSOPHY',
-  bottomStatementLine1: 'YOUR STYLE.',
-  bottomStatementLine2: 'OUR PASSION.',
 } as const;
 
 export const EDITORIAL_FEATURE_ROWS: readonly EditorialFeatureRowItem[] = [

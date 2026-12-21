@@ -15,9 +15,9 @@ export const GalleryHeading: React.FC<GalleryHeadingProps> = ({
   description = GALLERY_SECTION_COPY.supportingDescription,
 }) => {
   return (
-    <header className="mb-14 sm:mb-20 lg:mb-24">
+    <header className="mb-9 lg:mb-14">
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 sm:gap-12">
-        <div className="max-w-4xl">
+        <div className="max-w-4xl lg:shrink-0">
           {/* Eyebrow Label */}
           <div
             data-gallery-reveal="eyebrow"
@@ -39,7 +39,7 @@ export const GalleryHeading: React.FC<GalleryHeadingProps> = ({
           <h2
             data-testid="gallery-headline"
             className="font-extrabold uppercase tracking-[-0.038em] leading-[0.93] text-[#E8DDC8]"
-            style={{ fontSize: 'clamp(2.5rem, 6.2vw, 5.6rem)' }}
+            style={{ fontSize: 'clamp(1.6rem, 9.4vw, min(5.4rem, 6vw + 1rem))' }}
           >
             <span className="block overflow-hidden pb-1 sm:pb-2">
               <span
@@ -64,8 +64,9 @@ export const GalleryHeading: React.FC<GalleryHeadingProps> = ({
         <p
           data-gallery-reveal="description"
           data-testid="gallery-supporting-description"
-          className="max-w-md text-base sm:text-lg lg:text-xl font-normal leading-[1.65] text-[#E8DDC8]/78 lg:pb-3"
+          className="gallery-quote max-w-sm text-base lg:text-xl leading-relaxed text-[#E8DDC8]/90 lg:text-center"
         >
+          <span aria-hidden="true" className="gallery-seal">S<sub>B</sub></span>
           &ldquo;{description}&rdquo;
         </p>
       </div>

@@ -88,8 +88,8 @@ export const IlluminatedLogo: React.FC<IlluminatedLogoProps> = ({
         aria-hidden="true"
         className={`overflow-visible transition-all duration-500 ${
           compact
-            ? 'h-[36px] sm:h-[54px] lg:h-[64px] w-auto'
-            : 'h-[40px] sm:h-[58px] lg:h-[72px] w-auto'
+            ? 'h-[32px] sm:h-[46px] lg:h-[54px] w-auto'
+            : 'h-[36px] sm:h-[50px] lg:h-[60px] w-auto'
         } ${ledReady ? 'opacity-100' : 'opacity-50'}`}
       >
         <defs>
@@ -103,7 +103,7 @@ export const IlluminatedLogo: React.FC<IlluminatedLogoProps> = ({
           {/* Clean Cast Shadow + Subtle Warm Ivory Backlight Glow */}
           <filter id="clean3dGlow" x="-15%" y="-15%" width="130%" height="130%">
             <feDropShadow dx="-2.5" dy="3.5" stdDeviation="2.2" floodColor="rgba(0, 0, 0, 0.85)" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="rgba(232, 221, 200, 0.28)" />
+            <feDropShadow dx="0" dy="0" stdDeviation="2.4" floodColor="rgba(232, 221, 200, 0.16)" />
           </filter>
         </defs>
 

@@ -1293,3 +1293,33 @@ const Lanyard = ({
 };
 
 export default Lanyard;
+
+// The physics and the parts, for scenes that hang several cards at once (see barberBadges.js).
+export {
+  JOINTS,
+  SAMPLES,
+  FOV,
+  STRAP_WIDTH,
+  RING_RADIUS,
+  RING_TUBE,
+  EYELET_RADIUS,
+  CLAMP_BODY,
+  THICKNESS,
+  BEVEL,
+  BAND_COLUMNS,
+  BAND_BEND,
+  FLIP_SPIN,
+  cardLayout,
+  buildCardGeometry,
+  buildClampGeometry,
+  buildBandGeometry,
+  buildEnvironment,
+  buildGrainTexture,
+  buildWeaveTexture,
+  makeCanvasTexture,
+  paintStrap,
+  createSimulation,
+  configureSimulation,
+  placeHanging,
+  stepSimulation
+};

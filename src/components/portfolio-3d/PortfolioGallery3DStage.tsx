@@ -479,6 +479,8 @@ export const PortfolioGallery3DStage: React.FC<PortfolioGallery3DStageProps> = (
       depthWrite: false,
       fog: true,
     });
+    const pictureLights = items.map(() => glowMat.clone());
+    disposables.push(...pictureLights);
     const shadowGeo = new THREE.PlaneGeometry(1.25 * PW, 1.18 * PH);
     const shadowMat = new THREE.MeshBasicMaterial({
       map: shadowTex,
@@ -567,7 +569,7 @@ export const PortfolioGallery3DStage: React.FC<PortfolioGallery3DStageProps> = (
       // 1. Curved top-down picture-light glow
       const glowMesh = new THREE.Mesh(
         wall === 'outer' ? outerGlowGeo : innerGlowGeo,
-        glowMat
+        pictureLights[itemIndex]
       );
       glowMesh.position.set(0, PY + 0.276 * PH, 0.005);
       group.add(glowMesh);
@@ -1025,6 +1027,13 @@ export const PortfolioGallery3DStage: React.FC<PortfolioGallery3DStageProps> = (
             OUTER_COUNT;
           reportedIdx = slot % items.length;
         }
+
+        pictureLights.forEach((light, index) => {
+          const target = index === reportedIdx ? 1 : 0.62;
+          light.opacity = commandsRef.current.reducedMotion
+            ? target
+            : THREE.MathUtils.damp(light.opacity, target, 6, dt);
+        });
 
         if (
           reportedIdx !== lastReportedIndex ||

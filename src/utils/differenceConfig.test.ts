@@ -13,12 +13,6 @@ test('Phase 5 copy matches exact specification without invented awards or claims
     DIFFERENCE_SECTION_COPY.supportingDescription,
     'Where precision, personal style, and thoughtful grooming come together.'
   );
-  assert.equal(
-    DIFFERENCE_SECTION_COPY.bottomStatementLabel,
-    'THE SANDY PHILOSOPHY'
-  );
-  assert.equal(DIFFERENCE_SECTION_COPY.bottomStatementLine1, 'YOUR STYLE.');
-  assert.equal(DIFFERENCE_SECTION_COPY.bottomStatementLine2, 'OUR PASSION.');
 });
 
 test('EDITORIAL_FEATURE_ROWS contains the exact 4 editable horizontal rows', () => {

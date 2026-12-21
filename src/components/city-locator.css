@@ -1,0 +1,84 @@
+/* Visit Sandy: a full-screen model of the city with the list of salons beside it. */
+.city {
+  --cream: #f6eedd;
+  --ground: #50533a;
+  position: relative;
+  display: grid;
+  align-items: start;
+  min-height: max(100svh, 740px);
+  overflow: clip;
+  background: var(--ground);
+  color: var(--cream);
+}
+.city-stage { position: absolute; inset: 0; }
+.city-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.city-stage canvas:active { cursor: grabbing; }
+.city-stage svg { position: absolute; inset: 0 0 0 36%; width: 64%; height: 100%; fill: none; }
+
+/* Names above the poles */
+.city-tag {
+  position: absolute; z-index: 1; top: 0; left: 0; visibility: hidden; padding: 8px 15px; border-radius: 9px; white-space: nowrap;
+  font: 600 16px/1.2 var(--font-display); color: #1b1c18; background: var(--cream); box-shadow: 0 4px 14px #20220f80;
+  cursor: pointer; transition: background .25s, color .25s;
+}
+.city-tag::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; rotate: 45deg; border-radius: 2px; background: inherit; }
+.city-tag:hover, .city-tag[data-on] { background: #b4232a; color: #fff; }
+
+.city-panel {
+  position: relative; z-index: 1; width: 36%; padding: max(100px, 50svh - 330px) 0 60px clamp(28px, 5vw, 100px); pointer-events: none;
+}
+.city-panel::before {
+  content: ""; position: absolute; z-index: -1; inset: -50% -24% -50% 0;
+  background: linear-gradient(90deg, var(--ground) 76%, transparent);
+}
+.city-panel > * { pointer-events: auto; }
+.city-eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .18em; color: #dcd9b0; }
+.city h2 { margin: 14px 0 clamp(18px, 3.4svh, 40px); font: 800 clamp(2.4rem, min(4.5vw, 9svh), 5.6rem)/.95 var(--font-display); letter-spacing: -.04em; }
+.city h2 span { display: block; color: #d3d69a; }
+
+.city li { border-top: 1px solid #f6eedd40; }
+.city li:last-child { border-bottom: 1px solid #f6eedd40; }
+.city h3 button {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: clamp(50px, 7svh, 70px);
+  font: 600 clamp(1.3rem, 1.75vw, 2.1rem)/1.15 var(--font-display); letter-spacing: -.015em; text-align: left; cursor: pointer; transition: padding .35s, color .25s;
+}
+.city h3 svg { flex: none; width: 24px; transition: rotate .4s; }
+.city h3 button:hover { padding-left: 10px; color: #fff; }
+.city [data-open] h3 svg { rotate: 45deg; }
+.city-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s cubic-bezier(.3, .7, .2, 1); }
+.city [data-open] .city-more { grid-template-rows: 1fr; }
+.city-more > div { min-height: 0; overflow: hidden; display: flex; flex-wrap: wrap; gap: 0 10px; }
+.city-more p { flex-basis: 100%; margin-bottom: 16px; font-size: clamp(15px, 1.05vw, 19px); line-height: 1.5; text-wrap: pretty; }
+.city-more a {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 48px; margin: 0 0 20px; padding: 0 18px; border-radius: 11px;
+  font: 600 clamp(15px, 1vw, 18px) var(--font-display); white-space: nowrap; box-shadow: inset 0 0 0 1.5px #f6eedd80; transition: background .25s;
+}
+.city-more a:hover { background: #f6eedd26; }
+.city-more .city-go { color: #1b1c18; background: var(--cream); box-shadow: none; }
+.city-more .city-go:hover { background: #fff; }
+
+.city-near { display: inline-flex; align-items: center; gap: 11px; min-height: 48px; margin-top: 14px; font: 600 clamp(16px, 1.1vw, 19px) var(--font-display); cursor: pointer; text-underline-offset: 5px; }
+.city-near:hover { text-decoration: underline; }
+.city-near:disabled { opacity: .7; cursor: progress; }
+.city [role="status"] { min-height: 1.5em; font-size: 15px; line-height: 1.5; }
+.city :is(button, a):focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+.city-more a:focus-visible { outline-offset: -4px; }
+.city-more .city-go:focus-visible { outline-color: #50533a; }
+.city-credit { position: absolute; z-index: 1; right: 16px; bottom: 10px; font-size: 11px; color: #e4dfc4; }
+.city-credit a { text-decoration: underline; }
+
+@media (max-width: 899px) {
+  .city { display: block; }
+  .city-stage { position: relative; inset: auto; height: 64svh; min-height: 420px; }
+  .city-stage svg { inset: 0; width: 100%; }
+  .city-tag { padding: 6px 11px; font-size: 14px; }
+  .city-panel { width: auto; padding: 8px 22px 64px; }
+  .city-panel::before { inset: -70px 0 auto; height: 70px; background: linear-gradient(transparent, var(--ground)); }
+  .city h2 { font-size: clamp(2.5rem, 11.5vw, 4.6rem); }
+  .city h3 button { min-height: 60px; font-size: 1.45rem; }
+  .city-more p, .city-more a { font-size: 16px; }
+  .city-credit { left: 22px; right: 22px; bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city *, .city-more { transition: none !important; }
+}

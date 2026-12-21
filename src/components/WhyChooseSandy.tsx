@@ -1,190 +1,165 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
-  DIFFERENCE_SECTION_COPY,
+  DIFFERENCE_SECTION_COPY as COPY,
   EDITORIAL_FEATURE_ROWS,
   EditorialFeatureRowItem,
 } from '../utils/differenceConfig';
-import { EditorialHeading } from './EditorialHeading';
-import { FeatureRow } from './FeatureRow';
-import { InteractiveSpotlight } from './InteractiveSpotlight';
-import { BrandStatement } from './BrandStatement';
+import './difference.css';
 
-if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger);
-}
+gsap.registerPlugin(ScrollTrigger);
 
 export interface WhyChooseSandyProps {
-  /**
-   * Optional custom feature rows for editorial flexibility.
-   */
+  /** Optional custom principles; the sheet is designed for four strips. */
   items?: readonly EditorialFeatureRowItem[];
 }
 
-export const WhyChooseSandy: React.FC<WhyChooseSandyProps> = ({
-  items = EDITORIAL_FEATURE_ROWS,
-}) => {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+const SNIPS = 5;
 
-  useEffect(() => {
-    const sectionEl = sectionRef.current;
-    if (!sectionEl) return;
+/** The headline is printed across the cut line, so every piece carries its own slice. */
+function PrintedHeadline() {
+  const words = COPY.headlineLine1.split(' ');
+  return (
+    <div className="cut-print" aria-hidden="true">
+      <span>{words.slice(0, 2).join(' ')}</span> <span>{words.slice(2).join(' ')}</span>
+    </div>
+  );
+}
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function WhyChooseSandy({ items = EDITORIAL_FEATURE_ROWS }: WhyChooseSandyProps) {
+  const sectionRef = useRef<HTMLElement>(null);
 
-    if (prefersReducedMotion) {
-      return;
-    }
+  // Layout effect: the sheet must be in its starting state before first paint.
+  useLayoutEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
 
-    const ctx = gsap.context(() => {
-      const scrollTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionEl,
-          start: 'top 82%',
-          toggleActions: 'play none none none',
-        },
-      });
+    const stage = section.querySelector<HTMLElement>('.cut-stage')!;
+    const mm = gsap.matchMedia();
 
-      // 1. Section label and heading line-by-line masked reveals
-      scrollTl
-        .fromTo(
-          '[data-diff-reveal="eyebrow"]',
-          { y: 18, autoAlpha: 0 },
-          { y: 0, autoAlpha: 1, duration: 0.7, ease: 'power3.out' }
-        )
-        .fromTo(
-          '[data-diff-reveal="headline-line"]',
-          { yPercent: 108, autoAlpha: 0 },
-          {
-            yPercent: 0,
-            autoAlpha: 1,
-            duration: 0.95,
-            stagger: 0.12,
-            ease: 'power4.out',
-          },
-          '-=0.45'
-        )
-        .fromTo(
-          '[data-diff-reveal="description"]',
-          { y: 20, autoAlpha: 0 },
-          { y: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out' },
-          '-=0.55'
-        )
-        // 2. Feature rows enter sequentially
-        .fromTo(
-          '[data-diff-reveal="feature-row"]',
-          { y: 32, autoAlpha: 0 },
-          {
-            y: 0,
-            autoAlpha: 1,
-            duration: 0.8,
-            stagger: 0.14,
-            ease: 'power3.out',
-          },
-          '-=0.45'
-        )
-        // 3. Divider lines animate from left to right
-        .fromTo(
-          '[data-diff-reveal="divider-line"]',
-          { scaleX: 0, autoAlpha: 0 },
-          {
-            scaleX: 1,
-            autoAlpha: 1,
-            duration: 0.9,
-            stagger: 0.1,
-            ease: 'power3.inOut',
-          },
-          '-=0.7'
-        )
-        // 4. Final brand statement reveals gracefully
-        .fromTo(
-          '[data-diff-reveal="statement-block"]',
-          { y: 28, autoAlpha: 0 },
-          { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out' },
-          '-=0.3'
-        )
-        .fromTo(
-          '[data-diff-reveal="statement-line"]',
-          { yPercent: 104, autoAlpha: 0 },
-          {
-            yPercent: 0,
-            autoAlpha: 1,
-            duration: 0.85,
-            stagger: 0.1,
-            ease: 'power4.out',
-          },
-          '-=0.6'
-        );
-    }, sectionEl);
+    mm.add(
+      {
+        rows: '(max-width: 767px)',
+        columns: '(min-width: 768px)',
+        // Must match the pinned media query in difference.css.
+        pinned:
+          '(min-width: 768px) and (min-height: 600px) and (prefers-reduced-motion: no-preference), (min-height: 620px) and (prefers-reduced-motion: no-preference)',
+      },
+      (context) => {
+        const { rows, pinned } = context.conditions as Record<string, boolean>;
+        const cut = { p: 0 };
+        const drawCut = () => {
+          stage.style.setProperty('--p', String(cut.p));
+          const angle = 1.5 + 11 * Math.abs(Math.cos(cut.p * Math.PI * SNIPS));
+          stage.style.setProperty('--open', `${angle}deg`);
+        };
+        drawCut();
+        gsap.set('.cut-statement', { autoAlpha: 0 });
 
-    return () => {
-      ctx.revert();
-    };
+        const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+        tl.to(cut, { p: 1, duration: 0.42, onUpdate: drawCut }, 0.03)
+          .to('.cut-top', { yPercent: -135, rotation: -4, duration: 0.24, ease: 'power2.in' }, 0.43)
+          // Kept out of the slit until the sheet is cut right through.
+          .set('.cut-statement', { autoAlpha: 1 }, 0.45)
+          .fromTo(
+            '.cut-statement',
+            { yPercent: 24 },
+            { yPercent: 0, duration: 0.26, ease: 'power2.out' },
+            0.46
+          )
+          // The strips take over from the whole sheet behind them.
+          .set('.cut-backing', { autoAlpha: 0 }, 0.469)
+          .to(
+            '.cut-strip',
+            {
+              x: (i: number) => (rows ? (i % 2 ? 6 : -6) : (i - 1.5) * 9),
+              y: (i: number) => (rows ? i * 3 : stage.offsetHeight * (0.02 + i * 0.03)),
+              rotation: (i: number) => (rows ? 0 : [-0.5, 0.4, -0.3, 0.6][i % 4]),
+              duration: 0.24,
+              stagger: 0.03,
+              ease: 'power2.inOut',
+            },
+            0.47
+          )
+          .to({}, { duration: 0.18 });
+
+        if (!pinned) {
+          tl.progress(1);
+          return;
+        }
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.4,
+          animation: tl,
+          invalidateOnRefresh: true,
+        });
+      },
+      section
+    );
+
+    return () => mm.revert();
   }, []);
 
   return (
     <section
-      id={DIFFERENCE_SECTION_COPY.sectionId}
+      id={COPY.sectionId}
       ref={sectionRef}
       data-testid="difference-section"
-      aria-label="05 / The Sandy Difference — Not Just A Cut. A Statement."
-      className="relative w-full bg-[#171819] text-[#E8DDC8] overflow-hidden py-24 sm:py-36 lg:py-44"
+      aria-labelledby="difference-title"
+      className="cut"
     >
-      {/* Top Hairline Divider Transition from Services Section */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#77795B]/35 to-transparent"
-      />
+      <span id="about" aria-hidden="true" className="absolute top-0 left-0" />
+      <h2 id="difference-title" className="sr-only" data-testid="difference-headline">
+        {COPY.headlineLine1} {COPY.headlineLine2}
+      </h2>
 
-      {/* Subtle Static Architectural Lighting Field */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 65% 55% at 50% 25%, rgba(119, 121, 91, 0.10) 0%, rgba(23, 24, 25, 0) 70%)',
-        }}
-      />
-
-      {/* Signature Interactive Cursor Spotlight Rig */}
-      <InteractiveSpotlight containerRef={sectionRef} />
-
-      <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-14">
-        {/* Section Header: 05 / THE SANDY DIFFERENCE */}
-        <EditorialHeading />
-
-        {/* Four Horizontal Editorial Feature Rows */}
-        <div
-          role="region"
-          aria-label="Sandy Men's Salon Core Principles"
-          className="flex flex-col border-t border-[#77795B]/25 divide-y-0"
-        >
-          {items.map((item, idx) => (
-            <FeatureRow
-              key={item.id}
-              item={item}
-              isHovered={hoveredIndex === idx}
-              onMouseEnter={() => setHoveredIndex(idx)}
-              onMouseLeave={() => setHoveredIndex(null)}
-              onFocus={() => setHoveredIndex(idx)}
-              onBlur={() => setHoveredIndex(null)}
-            />
-          ))}
+      <div className="cut-stage">
+        <div className="cut-reveal">
+          <p className="cut-eyebrow" data-testid="difference-eyebrow">{COPY.eyebrow}</p>
+          <div className="cut-statement">
+            <span aria-hidden="true">{COPY.headlineLine2}</span>
+            <p data-testid="difference-supporting-description">
+              &ldquo;{COPY.supportingDescription}&rdquo;
+            </p>
+          </div>
         </div>
 
-        {/* Bottom Closing Brand Statement: YOUR STYLE. OUR PASSION. */}
-        <BrandStatement />
-      </div>
+        {/* Uncut sheet behind the strips, so no seams show before they part. */}
+        <div className="cut-backing" aria-hidden="true">
+          <PrintedHeadline />
+        </div>
 
-      {/* Bottom Hairline Divider for Next Section Continuity */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#77795B]/35 to-transparent"
-      />
+        {items.map((item, i) => (
+          <article
+            key={item.id}
+            className="cut-strip"
+            data-testid={`feature-row-${item.number}`}
+            style={{ '--i': i } as CSSProperties}
+          >
+            <PrintedHeadline />
+            <div className="cut-copy">
+              <span className="cut-number" aria-hidden="true">{item.number}</span>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </div>
+          </article>
+        ))}
+
+        <div className="cut-top" aria-hidden="true">
+          <p className="cut-eyebrow">{COPY.eyebrow}</p>
+          <PrintedHeadline />
+        </div>
+
+        <div className="cut-guide" aria-hidden="true" />
+        <div className="cut-scissors" aria-hidden="true">
+          {['blade-bottom', 'blade-top', 'screw'].map((part) => (
+            <img key={part} className={part} src={`/assets/shears/${part}.webp`} alt="" width={1408} height={608} />
+          ))}
+        </div>
+      </div>
     </section>
   );
-};
+}

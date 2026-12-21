@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { ToolPreview } from './StationArtwork';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   createServiceCollection3D,
@@ -12,7 +12,7 @@ import {
   Service3DObjectType,
   computeServiceObjectPose,
 } from '../utils/servicesKinematics';
-import { dampValue } from '../utils/heroKinematics';
+import { dampValue, createMotionFollower, dragToYaw } from '../utils/heroKinematics';
 
 export interface ServicesShowcaseSceneProps {
   activeService: GroomingServiceItem;
@@ -76,6 +76,8 @@ export const ServicesShowcaseScene: React.FC<ServicesShowcaseSceneProps> = ({
     transitionProgress: 1.0,
   });
 
+  const rotation = useRef(0);
+  const drag = useRef<{ id: number; x: number; origin: number } | null>(null);
   const collectionRef = useRef<ServiceCollection3D | null>(null);
 
   // Update live parameters and trigger smooth 3D object transition when service changes
@@ -89,6 +91,8 @@ export const ServicesShowcaseScene: React.FC<ServicesShowcaseSceneProps> = ({
     liveParamsRef.current.isMobile = isMobile;
 
     if (prevType !== activeService.objectType) {
+      rotation.current = 0;
+      drag.current = null;
       liveParamsRef.current.transitionProgress = 0.0;
       const collection = collectionRef.current;
       if (collection) {
@@ -237,6 +241,7 @@ export const ServicesShowcaseScene: React.FC<ServicesShowcaseSceneProps> = ({
 
     const handleContextLost = (e: Event) => {
       e.preventDefault();
+      setWebglSupported(false);
     };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
 
@@ -325,6 +330,8 @@ export const ServicesShowcaseScene: React.FC<ServicesShowcaseSceneProps> = ({
     );
     intersectionObserver.observe(container);
 
+    let previousType = initialType;
+    let followDrag = createMotionFollower(0, 14, 9);
     function tick() {
       if (isDisposed || !isVisible || !isTabVisible) return;
       const nowSec = performance.now() * 0.001;
@@ -417,13 +424,19 @@ export const ServicesShowcaseScene: React.FC<ServicesShowcaseSceneProps> = ({
         ? 0
         : Math.sin(elapsed * 1.45) * 0.032;
 
+      if (previousType !== params.activeObjectType) {
+        previousType = params.activeObjectType;
+        followDrag = createMotionFollower(0, 14, 9);
+      }
+      const yaw = prefersReducedMotion ? rotation.current : followDrag(rotation.current, dt);
       collection.stageGroup.position.y = currentPose.objectOffsetY + floatBob;
       collection.stageGroup.rotation.set(
         currentPose.objectRotX,
-        currentPose.objectRotY,
+        currentPose.objectRotY + yaw,
         currentPose.objectRotZ
       );
-      collection.stageGroup.scale.setScalar(currentPose.objectScale);
+      const fit = Math.min(1, camera.aspect / (params.isMobile ? 1.28 : 1.52));
+      collection.stageGroup.scale.setScalar(currentPose.objectScale * fit);
 
       if (!prefersReducedMotion) {
         collection.animateActiveObject(
@@ -431,8 +444,6 @@ export const ServicesShowcaseScene: React.FC<ServicesShowcaseSceneProps> = ({
           elapsed,
           params.scrollProgress
         );
-        collection.backdropHaloGroup.rotation.z = elapsed * 0.055;
-        collection.backdropHaloGroup.rotation.y = currentPose.objectRotY * 0.18;
       }
 
       lightingRig.updateLighting(
@@ -479,20 +490,15 @@ export const ServicesShowcaseScene: React.FC<ServicesShowcaseSceneProps> = ({
       collection.dispose();
       renderer.dispose();
     };
-  }, [glbModelOverrides]);
+  }, [glbModelOverrides, webglSupported]);
 
   if (!webglSupported) {
     return (
       <div
         data-testid="services-webgl-fallback"
-        className="w-full h-full flex flex-col items-center justify-center p-8 bg-[#171819]"
+        className="w-full h-full grid place-items-center"
       >
-        <p className="text-xs uppercase tracking-[0.22em] text-[#989B74] mb-2">
-          {activeService.fullHeading}
-        </p>
-        <p className="text-lg font-semibold text-[#E8DDC8] text-center">
-          {activeService.instrumentLabel}
-        </p>
+        <div className="w-4/5 scale-150"><ToolPreview type={activeService.objectType} /></div>
       </div>
     );
   }
@@ -502,10 +508,30 @@ export const ServicesShowcaseScene: React.FC<ServicesShowcaseSceneProps> = ({
       <div
         ref={mountRef}
         data-testid="services-showcase-canvas"
-        aria-label={`Interactive 3D ${activeService.instrumentLabel} for ${activeService.title}`}
-        role="img"
-        className="w-full h-full"
+        aria-label={`Rotate ${activeService.title} tool with the left and right arrow keys`}
+        role="group"
+        tabIndex={0}
+        className="w-full h-full cursor-grab active:cursor-grabbing"
+        style={{ touchAction: 'pan-y pinch-zoom' }}
+        onKeyDown={e => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          rotation.current += (e.key === 'ArrowLeft' ? -1 : 1) * Math.PI / 6;
+        }}
+        onPointerDown={e => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { id: e.pointerId, x: e.clientX, origin: rotation.current };
+        }}
+        onPointerMove={e => {
+          const start = drag.current;
+          if (start?.id === e.pointerId) {
+            rotation.current = start.origin + dragToYaw(e.clientX - start.x, e.currentTarget.clientWidth);
+          }
+        }}
+        onLostPointerCapture={() => { drag.current = null; }}
       />
+      <span className="station-rotate" aria-hidden="true">⟵　360° drag to rotate　⟶</span>
     </div>
   );
 };

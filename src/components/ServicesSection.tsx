@@ -1,254 +1,145 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React, { useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Clock3 } from 'lucide-react';
 import {
   DEFAULT_GROOMING_SERVICES,
   GroomingServiceItem,
   Service3DObjectType,
+  SERVICES_SECTION_COPY,
+  SERVICE_ESTIMATES,
 } from '../utils/servicesKinematics';
-import { ServicesHeader } from './ServicesHeader';
-import { ServiceSelector } from './ServiceSelector';
-import { ServiceShowcase3D } from './ServiceShowcase3D';
-import { ServiceDetails } from './ServiceDetails';
+import { ServicesShowcaseScene } from './ServicesShowcaseScene';
+import { ToolkitScene } from './ToolkitScene';
+import './services.css';
 
-if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger);
-}
+// Engraved tool silhouettes share a 32-unit grid.
+const toolPaths: Record<Service3DObjectType, string> = {
+  scissors: 'M12 23a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm8 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM11 20 26 4Q25 10 19 15M21 20 6 4Q7 10 13 15',
+  razor: 'M5 26 23 8l3 3L8 29ZM22 9l-5-5L4 17l4 4M7 16l10-10M22 13l5-5',
+  bottle: 'M12 9h8v4q4 2 4 6v9H8v-9q0-4 4-6ZM16 9V4m-5 0h11l3 2M8 19h16M8 25h16',
+  dryer: 'M4 10 22 5a7 7 0 0 1 0 14L4 15ZM9 9v7m12 3-2 9h5l2-10M22 9a3 3 0 1 0 .01 0',
+  skincare: 'M5 14h22v5H5ZM7 19v6q0 3 3 3h12q3 0 3-3v-6M9 14q-1-5 5-6t6-5q6 6 3 11M14 23h4',
+  colorbowl: 'M3 17h26q-2 10-13 10T3 17ZM12 27v2h8v-2M12 17l-2-3 6-6 6 6-3 3m0-6 8-8M14 14l2-2',
+};
 
 export interface ServicesSectionProps {
-  /**
-   * Optional configurable services list so salon offerings can be updated before launch.
-   */
   services?: readonly GroomingServiceItem[];
-  /**
-   * Optional GLB URLs keyed by 3D object type (`scissors`, `razor`, `bottle`, `dryer`, `skincare`, `colorbowl`).
-   */
   glbModelOverrides?: Partial<Record<Service3DObjectType, string>>;
+  onBookService: (service: GroomingServiceItem) => void;
 }
 
-export const ServicesSection: React.FC<ServicesSectionProps> = ({
+export function ServicesSection({
   services = DEFAULT_GROOMING_SERVICES,
   glbModelOverrides,
-}) => {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const [activeIndex, setActiveIndex] = useState<number>(0);
-  const [pointer, setPointer] = useState<{ x: number; y: number }>({
-    x: 0,
-    y: 0,
-  });
-  const [scrollProgress, setScrollProgress] = useState<number>(0);
-  const [isMobile, setIsMobile] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
-
-  const safeIndex =
-    services.length > 0 ? Math.min(activeIndex, services.length - 1) : 0;
-  const activeService = services[safeIndex] ?? DEFAULT_GROOMING_SERVICES[0];
-
-  useEffect(() => {
-    const checkViewport = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    checkViewport();
-    window.addEventListener('resize', checkViewport);
-    return () => window.removeEventListener('resize', checkViewport);
+  onBookService,
+}: ServicesSectionProps) {
+  const [index, setIndex] = useState(0);
+  const [mobile, setMobile] = useState(false);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  React.useEffect(() => {
+    const media = window.matchMedia('(max-width: 800px)');
+    const refresh = () => setMobile(media.matches);
+    refresh();
+    media.addEventListener('change', refresh);
+    return () => media.removeEventListener('change', refresh);
   }, []);
 
-  // GSAP ScrollTrigger Entrance + Continuous Scroll Progress Tracking
-  useEffect(() => {
-    const sectionEl = sectionRef.current;
-    if (!sectionEl) return;
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion) {
-      setScrollProgress(0.5);
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      const introTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionEl,
-          start: 'top 82%',
-          toggleActions: 'play none none none',
-        },
-      });
-
-      introTl
-        .fromTo(
-          '[data-services-reveal="eyebrow"]',
-          { y: 18, autoAlpha: 0 },
-          { y: 0, autoAlpha: 1, duration: 0.7, ease: 'power3.out' }
-        )
-        .fromTo(
-          '[data-services-reveal="headline-line"]',
-          { yPercent: 108, autoAlpha: 0 },
-          {
-            yPercent: 0,
-            autoAlpha: 1,
-            duration: 0.95,
-            stagger: 0.12,
-            ease: 'power4.out',
-          },
-          '-=0.45'
-        )
-        .fromTo(
-          '[data-services-reveal="description"]',
-          { y: 20, autoAlpha: 0 },
-          { y: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out' },
-          '-=0.55'
-        )
-        .fromTo(
-          '[data-services-reveal="service-row"]',
-          { x: -24, autoAlpha: 0 },
-          {
-            x: 0,
-            autoAlpha: 1,
-            duration: 0.72,
-            stagger: 0.07,
-            ease: 'power3.out',
-          },
-          '-=0.5'
-        )
-        .fromTo(
-          '[data-services-reveal="canvas-stage"]',
-          { scale: 0.94, autoAlpha: 0, y: 24 },
-          {
-            scale: 1,
-            autoAlpha: 1,
-            y: 0,
-            duration: 1.05,
-            ease: 'power3.out',
-          },
-          '-=0.75'
-        );
-
-      ScrollTrigger.create({
-        trigger: sectionEl,
-        start: 'top bottom',
-        end: 'bottom top',
-        scrub: 0.5,
-        onUpdate: (self) => {
-          if (!isScrollDirtyRef.current) {
-            isScrollDirtyRef.current = true;
-            requestAnimationFrame(() => {
-              isScrollDirtyRef.current = false;
-              setScrollProgress(self.progress);
-            });
-          }
-        },
-      });
-    }, sectionEl);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
-
-  const pointerPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const isPointerDirtyRef = useRef(false);
-  const isScrollDirtyRef = useRef(false);
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      const rect = e.currentTarget.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      pointerPosRef.current = {
-        x: Math.max(-1, Math.min(1, nx)),
-        y: Math.max(-1, Math.min(1, ny)),
-      };
-      if (!isPointerDirtyRef.current) {
-        isPointerDirtyRef.current = true;
-        requestAnimationFrame(() => {
-          isPointerDirtyRef.current = false;
-          setPointer(pointerPosRef.current);
-        });
-      }
-    },
-    []
-  );
-
-  const handlePointerLeave = useCallback(() => {
-    pointerPosRef.current = { x: 0, y: 0 };
-    setPointer({ x: 0, y: 0 });
-  }, []);
+  if (!services.length) return null;
+  const current = index % services.length;
+  const active = services[current];
+  const estimate = SERVICE_ESTIMATES[active.objectType];
+  const words = active.title.split(' ');
+  const step = (n: number) => setIndex((current + n + services.length) % services.length);
 
   return (
-    <section
-      id="services"
-      ref={sectionRef}
-      data-testid="services-section"
-      aria-label="04 / Our Expertise — Crafted For The Modern Man"
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className="relative w-full bg-[#171819] text-[#E8DDC8] overflow-hidden py-24 sm:py-32 lg:py-40"
-    >
-      {/* Top Seamless Hairline Transition from Section 03 */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#77795B]/35 to-transparent"
-      />
-
-      {/* Restrained Ambient Studio Lighting Glow (#77795B & #E8DDC8 only) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 74% 56%, rgba(119, 121, 91, 0.14) 0%, rgba(255, 244, 222, 0.03) 34%, rgba(23, 24, 25, 0) 68%)',
-        }}
-      />
-
-      <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-14">
-        {/* TOP — SECTION INTRODUCTION (04 / OUR SERVICES — THE ART OF GROOMING) */}
-        <ServicesHeader />
-
-        {/* SPLIT-SCREEN INTERACTIVE SERVICE GALLERY */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* LEFT COLUMN: Interactive Service Navigation */}
-          <div className="lg:col-span-6">
-            <ServiceSelector
-              services={services}
-              activeIndex={safeIndex}
-              onSelectService={(idx) => setActiveIndex(idx)}
-            />
+    <section id="services" data-testid="services-section" className="station" aria-label="Our services">
+      <div className="station-stage">
+        <div className="station-copy">
+          <p className="station-label" data-testid="services-eyebrow">
+            {SERVICES_SECTION_COPY.eyebrow}
+          </p>
+          <div key={active.id} className="station-reveal" aria-live="polite">
+            <h2 data-testid="services-headline">
+              {words.slice(0, -1).join(' ')} <span>{words.at(-1)}.</span>
+            </h2>
+            <p className="station-summary">{active.description}</p>
+            <div className="station-price">
+              <Clock3 size={20} aria-hidden="true" />
+              {estimate.minutes} min
+              <b>₹{estimate.price.toLocaleString('en-IN')}</b>
+              <small>Estimated</small>
+            </div>
+            <button
+              type="button"
+              className="olive-plaque-btn station-book"
+              onClick={() => onBookService(active)}
+            >
+              Book {estimate.label} <ArrowUpRight size={19} />
+            </button>
           </div>
-
-          {/* RIGHT COLUMN: Real-Time 3D Showcase & Specifications */}
-          <div
-            data-services-reveal="canvas-stage"
-            className="lg:col-span-6 lg:sticky lg:top-28 flex flex-col"
-          >
-            <ServiceShowcase3D
-              activeService={activeService}
-              activeIndex={safeIndex}
-              pointerX={pointer.x}
-              pointerY={pointer.y}
-              scrollProgress={scrollProgress}
-              isMobile={isMobile}
-              glbModelOverrides={glbModelOverrides}
-            />
-
-            <ServiceDetails
-              service={activeService}
-              services={services}
-              activeIndex={safeIndex}
-              onSelectService={(idx) => setActiveIndex(idx)}
-            />
+          <div className="station-nav">
+            <button type="button" aria-label="Previous service" onClick={() => step(-1)}>
+              <ArrowLeft size={18} />
+            </button>
+            <span>
+              {active.number} / {String(services.length).padStart(2, '0')}
+            </span>
+            <button type="button" aria-label="Next service" onClick={() => step(1)}>
+              <ArrowRight size={18} />
+            </button>
           </div>
         </div>
+        {glbModelOverrides ? (
+          <div className="station-view">
+            <ServicesShowcaseScene
+              activeService={active}
+              activeIndex={current}
+              pointerX={0}
+              pointerY={0}
+              scrollProgress={0.5}
+              isMobile={mobile}
+              glbModelOverrides={glbModelOverrides}
+            />
+          </div>
+        ) : (
+          <ToolkitScene
+            active={active.objectType}
+            onSelect={(type) => {
+              const next = services.findIndex((service) => service.objectType === type);
+              if (next >= 0) setIndex(next);
+            }}
+          />
+        )}
       </div>
-
-      {/* Bottom Hairline Divider for Future Section Transition */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#77795B]/35 to-transparent"
-      />
+        className="station-shelf"
+        role="group"
+        aria-label="Select a service"
+        onTouchStart={(e) => {
+          swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }}
+        onTouchEnd={(e) => {
+          if (!swipe.current) return;
+          const dx = e.changedTouches[0].clientX - swipe.current.x;
+          const dy = e.changedTouches[0].clientY - swipe.current.y;
+          swipe.current = null;
+          if (Math.abs(dx) > Math.max(44, Math.abs(dy))) step(dx < 0 ? 1 : -1);
+        }}
+      >
+        {services.map((service, i) => (
+          <button
+            key={service.id}
+            type="button"
+            aria-pressed={i === current}
+            onClick={() => setIndex(i)}
+          >
+            <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor"
+              strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+              <path d={toolPaths[service.objectType]} />
+            </svg>
+            <span>{SERVICE_ESTIMATES[service.objectType].label}</span>
+          </button>
+        ))}
+      </div>
     </section>
   );
-};
+}

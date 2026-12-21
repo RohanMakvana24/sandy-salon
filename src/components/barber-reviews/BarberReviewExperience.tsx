@@ -8,6 +8,7 @@ import {
   TestimonialItem,
 } from '../../utils/testimonialsConfig';
 import {
+  computeReviewCardTransform,
   getActiveStage,
   getActiveStoryState,
   smoothstep,
@@ -183,7 +184,42 @@ export const BarberReviewExperience: React.FC<BarberReviewExperienceProps> = ({
       setActiveStageId((prev) => (prev === stage.id ? prev : stage.id));
       setStageLabel((prev) => (prev === stage.label ? prev : stage.label));
 
-      const storyState = getActiveStoryState(progress, visibleTestimonials.length);
+      // Fit the orbit to the viewport, leaving half a card at either edge.
+      const radius = isMobile ? 1.85 : 2.75;
+      const endFade = 1 - smoothstep(0.86, 0.9, progress);
+      const count = visibleTestimonials.length;
+      const storyState = getActiveStoryState(progress, count);
+      const poses = Array.from({ length: count }, (_, index) =>
+        computeReviewCardTransform(index, count, progress, isMobile)
+      );
+      // Narrow screens only have room for one legible review at a time.
+      const mobileIndex = storyState.inStoriesStage
+        ? storyState.activeIndex
+        : poses.reduce((best, pose, i) => pose.opacity > poses[best].opacity ? i : best, 0);
+
+      poses.forEach((pose, index) => {
+        const card = cardElementsRef.current[index];
+        if (!card) return;
+        if (isMobile && index !== mobileIndex) {
+          card.style.visibility = 'hidden';
+          card.style.opacity = '0';
+          return;
+        }
+        const x = pose.worldX / radius;
+        const orbitY = (1.15 - pose.worldY) * 32 + pose.worldZ * 4;
+        const y = isMobile ? orbitY * 0.35 + pose.screenBiasY * 30 : orbitY;
+        const opacity = isMobile && storyState.inStoriesStage ? 1 : pose.opacity * endFade;
+        card.style.visibility = opacity > 0.01 ? 'visible' : 'hidden';
+        card.style.opacity = opacity.toFixed(3);
+        card.style.zIndex = String(pose.zIndex);
+        card.style.filter = `brightness(${pose.brightness})`;
+        card.dataset.highlighted = String(pose.isHighlighted);
+        card.style.transform = [
+          `translate3d(calc(${x * 48 + pose.screenBiasX * 100}vw - ${x * 50}%), ${y}vh, 0)`,
+          `rotateY(${pose.rotateYDeg}deg) rotateX(${pose.rotateXDeg}deg) scale(${pose.scale})`,
+        ].join(' ');
+      });
+
       const nextCounter = storyState.inStoriesStage
         ? `Story ${String(storyState.activeIndex + 1).padStart(2, '0')} / ${String(
             visibleTestimonials.length
@@ -199,7 +235,7 @@ export const BarberReviewExperience: React.FC<BarberReviewExperienceProps> = ({
         Math.abs(prev - nextCtaOpacity) > 0.02 ? nextCtaOpacity : prev
       );
     },
-    [visibleTestimonials.length]
+    [visibleTestimonials.length, isMobile]
   );
 
   // GSAP ScrollTrigger scrubbed across outer 500vh/320vh container
@@ -216,6 +252,7 @@ export const BarberReviewExperience: React.FC<BarberReviewExperienceProps> = ({
         end: 'bottom bottom',
         scrub: 0.45,
         invalidateOnRefresh: true,
+        onRefresh: (self) => applyScrollOverlays(self.progress),
         onUpdate: (self) => {
           applyScrollOverlays(self.progress);
         },

@@ -1,11 +1,11 @@
 import {
-  DEFAULT_GROOMING_SERVICES,
+  SERVICE_ESTIMATES,
   GroomingServiceItem,
 } from './servicesKinematics';
 
 export interface BookingState {
   step: 1 | 2 | 3;
-  selectedService: GroomingServiceItem | null;
+  selectedServices: readonly GroomingServiceItem[];
   selectedDate: string; // YYYY-MM-DD in Asia/Kolkata timezone
   selectedTimeSlot: string;
   fullName: string;
@@ -13,12 +13,23 @@ export interface BookingState {
   specialRequests: string;
 }
 
+export function estimateBooking(services: BookingState['selectedServices']) {
+  if (!services.length) return null;
+  let minutes = 0;
+  let price = 0;
+  for (const service of services) {
+    const estimate = SERVICE_ESTIMATES[service.objectType];
+    minutes += estimate.minutes;
+    price += estimate.price;
+  }
+  return { minutes, price };
+}
+
 export interface BookingFormErrors {
   fullName?: string;
   mobile?: string;
   selectedDate?: string;
   selectedTimeSlot?: string;
-  selectedService?: string;
 }
 
 export const BOOKING_SECTION_COPY = {
@@ -94,7 +105,8 @@ export function buildWhatsAppBookingUrl(
   configuredNumber: string
 ): string | null {
   const sanitizedNum = configuredNumber.replace(/\D/g, '');
-  if (!sanitizedNum || sanitizedNum.length < 10) {
+  const estimate = estimateBooking(booking.selectedServices);
+  if (!estimate || !sanitizedNum || sanitizedNum.length < 10) {
     return null;
   }
 
@@ -105,7 +117,9 @@ export function buildWhatsAppBookingUrl(
     ``,
     `Name: ${booking.fullName.trim()}`,
     `Mobile: ${booking.mobile.trim()}`,
-    `Service: ${booking.selectedService ? booking.selectedService.title : 'Not specified'}`,
+    `Services: ${booking.selectedServices.map(service => service.title).join(', ')}`,
+    `Estimated duration: ${estimate.minutes} min`,
+    `Estimated total: ₹${estimate.price}`,
     `Preferred Date: ${booking.selectedDate}`,
     `Preferred Time: ${booking.selectedTimeSlot}`,
     booking.specialRequests.trim()

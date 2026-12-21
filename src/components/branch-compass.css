@@ -1,0 +1,324 @@
+.locator {
+  color: #fff1d6;
+  background:
+    radial-gradient(ellipse at 36% 48%, #312720, transparent 65%),
+    repeating-linear-gradient(53deg, #ffffff06 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-34deg, #0005 0 1px, transparent 1px 4px), #100f0f;
+  box-shadow: inset 0 0 100px #000;
+  padding: clamp(56px, 6vw, 120px) 3.4% 20px;
+  overflow: clip;
+  --metal: #e4c184;
+}
+.locator-layout {
+  display: grid;
+  grid-template-columns: 25% 48% 22%;
+  gap: 2.5%;
+  align-items: center;
+  max-width: 1760px;
+  margin: auto;
+}
+.locator-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font:
+    600 clamp(11px, 1vw, 17px) Georgia,
+    serif;
+  letter-spacing: 0.23em;
+  color: var(--metal);
+}
+.locator-label::after {
+  content: '';
+  height: 1px;
+  background: linear-gradient(90deg, #735730, #d9bd87);
+  flex: 1;
+}
+.locator h2 {
+  font: 800 min(3.45vw, 65px) / 1.03 var(--font-display, sans-serif);
+  letter-spacing: -0.055em;
+  margin: 30px 0;
+}
+.locator h2 span {
+  color: #a4a66c;
+}
+.locator button {
+  cursor: pointer;
+}
+.locator :focus-visible {
+  outline: 2px solid #ffeab8;
+  outline-offset: 4px;
+}
+.locator-find {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font:
+    clamp(18px, 1.6vw, 26px) Georgia,
+    serif;
+  padding: 10px 0;
+}
+.locator-find svg {
+  color: var(--metal);
+  width: 48px;
+  height: 30px;
+  border-right: 1px solid;
+  padding-right: 15px;
+}
+.locator [role='status'] {
+  min-height: 3.4em;
+  color: #e4cfaf;
+  font-size: 14px;
+}
+.locator-center {
+  text-align: center;
+}
+.locator-dial {
+  position: relative;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.locator-dial::before {
+  position: absolute;
+  content: '';
+  inset: 1%;
+  border-radius: 50%;
+  background: #684626;
+  box-shadow:
+    0 6px #704821,
+    0 12px #24150b,
+    0 24px 32px #000,
+    0 0 20px #000;
+}
+.locator-dial canvas,
+.locator-metal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.locator-metal {
+  filter: drop-shadow(2px 5px 4px #1b0908aa);
+}
+.locator-metal:empty + .locator-fallback {
+  position: absolute;
+  inset: 27% 48.7%;
+  background: linear-gradient(#d03220 50%, #ffcd75 50%);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  transform: rotate(var(--bearing));
+}
+.locator-drag {
+  position: absolute;
+  inset: 1%;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  background: linear-gradient(
+    132deg,
+    transparent 20%,
+    #fff7d50d 37%,
+    transparent 38%,
+    #fff6d816 44%,
+    transparent 57%
+  );
+}
+.locator-drag:active {
+  cursor: grabbing;
+}
+.locator-hub,
+.locator-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.locator-hub {
+  left: 50%;
+  top: 50%;
+  background: radial-gradient(at 30% 25%, #ffe4a4, #a77129);
+  font:
+    bold 3.5cqw/5.6cqw Georgia,
+    serif;
+  width: 5.6%;
+  pointer-events: none;
+  color: #231407;
+  letter-spacing: -0.09em;
+}
+.locator-pin {
+  width: 6%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.locator-pin::before {
+  content: '';
+  width: 55%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(at 30% 25%, #fff, #fff6c2 32%, #ab752b 75%);
+  border: 1px solid #ffe5a5;
+  box-shadow:
+    0 0 0 2px #936129,
+    0 2px 5px #000;
+}
+.locator-pin span {
+  position: absolute;
+  width: max-content;
+  background: #100e07ee;
+  color: #ffe0a3;
+  border: 1px solid #b48b44;
+  border-radius: 6px;
+  padding: 0.4cqw 1.3cqw;
+  font:
+    600 clamp(12px, 2.65cqw, 22px) Georgia,
+    serif;
+  top: 83%;
+}
+.pin-0 span {
+  left: 42%;
+}
+.pin-1 span {
+  right: 28%;
+}
+.pin-2 span {
+  left: 12%;
+}
+.pin-3 span {
+  left: 0;
+}
+.locator-pin[aria-pressed='true']::before,
+.locator-pin:hover::before {
+  box-shadow:
+    0 0 0 3px #d69b42,
+    0 0 15px 6px #ffc04c;
+}
+.locator-pin[aria-pressed='true'] span {
+  background: #ffdda0;
+  color: #201300;
+}
+.locator-hint {
+  font:
+    italic clamp(16px, 1.5vw, 24px) Georgia,
+    serif;
+  color: var(--metal);
+  margin-top: 20px;
+}
+.locator-details h3 {
+  font:
+    bold clamp(32px, 3.4vw, 68px) / 1.08 Georgia,
+    serif;
+  margin: 18px 0;
+}
+.locator-details p:last-child {
+  font:
+    clamp(17px, 1.45vw, 24px) / 1.35 Georgia,
+    serif;
+  min-height: 4.6em;
+}
+.locator-details > div {
+  border-bottom: 1px solid #ab905b;
+  margin-bottom: 22px;
+}
+.locator-details a,
+.locator-details nav,
+.locator-details button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.locator-details a {
+  min-height: 50px;
+  margin-top: 13px;
+  border: 1px solid #b49c67;
+  border-radius: 8px;
+  font-size: clamp(15px, 1.2vw, 20px);
+}
+.locator-directions {
+  background: linear-gradient(100deg, #595e28, #79783f);
+}
+.locator-details nav {
+  margin-top: 26px;
+  gap: 25px;
+}
+.locator-details button {
+  border-radius: 50%;
+  border: 1px solid var(--metal);
+  color: var(--metal);
+  width: 46px;
+  height: 46px;
+}
+.locator-details :is(a, button):hover {
+  background: #82632e;
+}
+.locator-credit {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  color: #c4b8a1;
+  margin-top: 32px;
+}
+.locator-credit a {
+  text-decoration: underline;
+}
+@media (max-width: 900px) {
+  .locator-layout {
+    grid-template-columns: 100%;
+    gap: 12px;
+    text-align: center;
+  }
+  .locator header,
+  .locator-details {
+    width: min(92%, 440px);
+    margin: auto;
+  }
+  .locator-label {
+    justify-content: center;
+  }
+  .locator-label::after {
+    display: none;
+  }
+  .locator h2 {
+    font-size: clamp(34px, 10vw, 52px);
+    margin: 14px 0;
+  }
+  .locator-find {
+    margin: auto;
+  }
+  .locator [role='status']:empty {
+    display: none;
+  }
+  .locator-center {
+    width: min(100%, 520px);
+    margin: auto;
+  }
+  .locator-details {
+    margin-top: 14px;
+  }
+  .locator-details p:last-child {
+    min-height: 0;
+    margin-bottom: 14px;
+  }
+  .locator-details h3 {
+    margin: 8px 0;
+  }
+  .locator-details > div {
+    margin-bottom: 12px;
+  }
+  .locator-pin {
+    min-width: 32px;
+  }
+}
+.locator-dial::after {
+  content: '';
+  position: absolute;
+  inset: 12.3%;
+  pointer-events: none;
+  border-radius: 50%;
+  box-shadow:
+    inset 4px 8px 16px #1b0f08b3,
+    inset -3px -4px 7px #fff4cc4d;
+  background: radial-gradient(ellipse 65% 43% at 38% 0%, #fff8dc38, transparent 80%);
+}
+.locator-metal canvas {
+  pointer-events: none;
+}

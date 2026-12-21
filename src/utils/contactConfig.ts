@@ -30,6 +30,28 @@ export interface ContactRowItem {
   subText?: string;
 }
 
+const weekday = { days: 'Monday – Friday', open: 600, close: 1290 };
+const weekend = { days: 'Saturday – Sunday', open: 570, close: 1320 };
+
+function formatTime(minutes: number) {
+  const hour = Math.floor(minutes / 60);
+  return `${String(hour % 12 || 12).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+const hoursBreakdown = [weekday, weekend].map(({ days, open, close }) => ({
+  days, hours: `${formatTime(open)} – ${formatTime(close)}`,
+}));
+
+export function isSalonOpen(now: Date) {
+  const time = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(now);
+  const part = (key: string) => time.find(item => item.type === key)?.value;
+  const minutes = Number(part('hour')) * 60 + Number(part('minute'));
+  const schedule = ['Sat', 'Sun'].includes(part('weekday') ?? '') ? weekend : weekday;
+  return minutes >= schedule.open && minutes < schedule.close;
+}
+
 export const SALON_LOCATION_CONFIG: SalonLocationConfig = {
   salonName: "Sandy Men's Salon",
   tagline: 'THE ART OF GROOMING.',
@@ -44,11 +66,8 @@ export const SALON_LOCATION_CONFIG: SalonLocationConfig = {
   displayPhone: '+91 98250 12345',
   whatsapp: '+919825012345',
   email: 'contact@sandymenssalon.com',
-  openingHours: 'Monday – Sunday: 10:00 AM – 09:30 PM',
-  hoursBreakdown: [
-    { days: 'Monday – Friday', hours: '10:00 AM – 09:30 PM' },
-    { days: 'Saturday – Sunday', hours: '09:30 AM – 10:00 PM' },
-  ],
+  openingHours: hoursBreakdown.map(slot => `${slot.days}: ${slot.hours}`).join(' · '),
+  hoursBreakdown,
   instagramUrl: 'https://instagram.com/sandymenssalon',
   instagramHandle: '@sandymenssalon',
   googleMapsDirectionsUrl:
@@ -78,9 +97,8 @@ export interface FooterNavLink {
 
 export const FOOTER_NAV_LINKS: readonly FooterNavLink[] = [
   { label: 'Home', href: '#home', id: 'home' },
-  { label: 'About', href: '#about', id: 'about' },
   { label: 'Services', href: '#services', id: 'services' },
-  { label: 'The Difference', href: '#difference', id: 'difference' },
+  { label: 'About', href: '#about', id: 'about' },
   { label: 'Our Work', href: '#gallery', id: 'gallery' },
   { label: 'Testimonials', href: '#testimonials', id: 'testimonials' },
   { label: 'Book Appointment', href: '#booking', id: 'booking' },

@@ -1,0 +1,259 @@
+/* Booking as a salon counter: register keys on the left print a ticket on the right. */
+.pos {
+  --cream: #f3ead8;
+  --soft: #c9c1a8;
+  --olive: #b4bb80;
+  --brass: linear-gradient(180deg, #ffe3a3, #dca04b 45%, #a9702a);
+  --counter: 88px;
+  --body: 160px; /* printer height */
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: 100px 5% 0;
+  color: var(--cream);
+  background:
+    radial-gradient(ellipse 46% 62% at 76% 52%, #8a87553d, transparent 72%),
+    linear-gradient(#191a13, #23241a 78%, #1a1b13);
+}
+/* Counter top the printer stands on */
+.pos::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: var(--counter);
+  background:
+    radial-gradient(ellipse 34% 90% at 76% 0, #ffdf9c2e, transparent 75%),
+    repeating-linear-gradient(1.2deg, #0000 0 5px, #0000001f 6px 7px, #0000 9px 13px),
+    linear-gradient(#5b3d26, #3b2616 62%, #1a100a 63%, #120b07);
+  box-shadow: 0 -1px 0 #a97b4c, 0 -14px 30px #0005;
+}
+.pos-layout {
+  max-width: 1400px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  gap: 5%;
+  align-items: end;
+}
+.pos-layout > div { container-type: inline-size; align-self: start; padding-bottom: calc(var(--counter) + 22px); }
+
+/* Steps */
+.pos-steps { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-bottom: 18px; }
+.pos-steps button {
+  display: flex; align-items: center; gap: 9px; min-height: 44px;
+  font-size: 16px; text-transform: capitalize; cursor: pointer; border-bottom: 2px solid transparent;
+}
+.pos-steps span { font: 600 13px var(--font-display); color: var(--olive); }
+.pos-steps [aria-current] { border-color: var(--olive); font-weight: 600; }
+.pos-steps button:disabled { color: #a39c87; cursor: default; }
+.pos-steps button:disabled span { color: inherit; }
+.pos-hint { margin-bottom: 12px; font-size: 15px; color: var(--soft); }
+
+/* Register keys */
+.pos-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 12px; border-radius: 22px; background: #0d0e09; box-shadow: inset 0 2px 8px #000, 0 1px 0 #ffffff14; }
+.pos-key { position: relative; border-radius: 14px; background: #070704; padding-bottom: 7px; cursor: pointer; }
+.pos-cap {
+  position: relative; display: block; height: 100%; min-height: 142px; padding: 82px 16px 13px; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(165deg, #3a3b2b, #27281d 60%);
+  box-shadow: inset 0 1px 0 #ffffff26, inset 0 -3px 5px #0005, 0 6px 0 #15160e;
+  transition: transform .12s, box-shadow .12s, background-color .2s;
+}
+.pos-cap img { position: absolute; top: -6px; right: 0; width: 96px; height: 96px; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.pos-cap strong { position: relative; display: block; font: 600 20px/1.15 var(--font-display); }
+.pos-rate { position: relative; display: block; margin-top: 5px; font-size: 16px; color: var(--soft); }
+.pos-rate b { margin-right: 6px; font-weight: 600; color: #f2cf83; }
+.pos-tick { position: absolute; top: 13px; left: 14px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid #8d8b72; color: transparent; }
+.pos-key:hover img { transform: scale(1.07) rotate(-3deg); }
+.pos-key:active .pos-cap, .pos-key :checked + .pos-cap { transform: translateY(5px); box-shadow: inset 0 1px 0 #ffffff40, inset 0 2px 9px #0004, 0 1px 0 #15160e; }
+.pos-key :checked + .pos-cap { background: linear-gradient(165deg, #7d805a, #575a3a 70%); }
+.pos-key :checked + .pos-cap .pos-rate, .pos-key :checked + .pos-cap .pos-rate b { color: #fff3d4; }
+.pos-key :checked + .pos-cap .pos-tick { background: #f2cf83; border-color: #f2cf83; color: #231807; }
+.pos-key:focus-within .pos-cap:is(:focus-visible + *) { outline: 3px solid var(--cream); outline-offset: 2px; }
+
+/* Buttons */
+.pos-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.pos-go, .pos-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 12px; font: 600 17px var(--font-display); cursor: pointer; }
+.pos-go { color: #231807; background: linear-gradient(#ffe2a4, #e3b160); box-shadow: inset 0 1px 0 #fff8, 0 3px 0 #8a5c22, 0 10px 18px #0006; transition: transform .12s, box-shadow .12s; }
+.pos-go:enabled:active { transform: translateY(3px); box-shadow: inset 0 1px 0 #fff8, 0 0 0 #8a5c22; }
+.pos-go:disabled { color: #a39c87; background: #33342a; box-shadow: none; cursor: not-allowed; }
+.pos-ghost { border: 1px solid #77795b; }
+.pos-ghost:hover { background: #77795b40; }
+.pos :is(button, input, textarea):focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+
+/* Date, time and details */
+.pos-when { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
+.pos-panel { padding: 18px; border-radius: 18px; background: #0f100b; box-shadow: inset 0 2px 8px #000, 0 1px 0 #ffffff14; }
+.pos-month { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 10px; }
+.pos-month h4 { font: 600 20px var(--font-display); }
+.pos-arrow { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; cursor: pointer; }
+.pos-arrow:hover { background: #77795b40; }
+.pos-day { height: 42px; border-radius: 9px; font-size: 15px; cursor: pointer; }
+.pos-day[data-today] { box-shadow: inset 0 0 0 1px #8f9268; }
+.pos-day:disabled { color: #6b6958; cursor: not-allowed; }
+.pos-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pos-slots button { min-height: 44px; border-radius: 9px; font-size: 15px; background: #292a1f; box-shadow: inset 0 1px 0 #ffffff1c; cursor: pointer; }
+.pos-day:enabled:hover, .pos-slots button:hover { background: #77795b66; }
+.pos .pos-day[aria-pressed=true], .pos-slots button[aria-pressed=true] { background: #f2cf83; color: #231807; font-weight: 700; }
+.pos-panel > p { margin-top: 14px; font-size: 14px; line-height: 1.45; color: var(--soft); }
+.pos-form { padding: 24px; }
+.pos-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.pos-fields > :last-child { grid-column: 1 / -1; }
+.pos-label { display: block; margin-bottom: 7px; font-size: 15px; font-weight: 600; }
+.pos-input { width: 100%; padding: 12px 15px; border: 1px solid #6d6f52; border-radius: 10px; background: #1d1e16; font-size: 16px; color: var(--cream); }
+.pos-input::placeholder { color: #98927e; }
+.pos-input[aria-invalid=true] { border-color: #f1948a; }
+.pos-panel > .pos-note-ready { color: #dfe5ad; font-weight: 600; }
+
+/* Printer */
+.pos-station { position: relative; width: 100%; max-width: 470px; height: max(var(--station, 660px), var(--ticket, 0px) + var(--body) + 24px); justify-self: center; margin-bottom: 30px; }
+.pos-back {
+  position: absolute; inset: auto 5% calc(var(--body) - 10px); height: 46px; border-radius: 22px 22px 0 0;
+  background: linear-gradient(#3e3f30, #1c1d15); box-shadow: inset 0 1px 0 #ffffff38;
+}
+/* Slot */
+.pos-back::after { content: ""; position: absolute; inset: auto 6% 5px; height: 17px; border-radius: 6px; background: #040402; box-shadow: inset 0 3px 5px #000, 0 1px 0 #ffffff1a; }
+.pos-feed {
+  position: absolute; bottom: var(--body); left: 14%; width: 72%; height: 0;
+  /* Hides the paper that is still inside the machine. */
+  clip-path: inset(-2000px -300px 0);
+}
+.pos-paper {
+  position: absolute; left: 0; bottom: -400px; width: 100%; padding-bottom: 400px;
+  color: #27251f; font: 400 15.5px/1.5 'IBM Plex Mono', ui-monospace, monospace;
+  transform-origin: 50% calc(100% - 400px);
+  cursor: grab; user-select: none; will-change: transform;
+  filter: drop-shadow(0 8px 12px #0007);
+}
+.pos-paper:active { cursor: grabbing; }
+.pos-print {
+  padding: 26px 20px 20px;
+  background:
+    linear-gradient(#fff0 calc(100% - 46px), #4a3d2447),
+    linear-gradient(90deg, #0000001c, #fff0 7% 90%, #00000014),
+    #f3ecdc;
+  /* Serrated top edge from the last tear */
+  mask: conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) 0 0 / 10px 6px repeat-x, linear-gradient(#000 0 0) 0 5px / 100% 100% no-repeat;
+}
+/* Unprinted roll inside the machine */
+.pos-paper::after { content: ""; position: absolute; inset: auto 0 0; height: 401px; background: #d9d0bc; }
+.pos-brand { font-weight: 600; font-size: 18px; text-align: center; text-transform: uppercase; letter-spacing: .02em; }
+.pos-print > p { text-align: center; }
+.pos-print h3 { margin: 10px 0 9px; padding: 7px 0; border-block: 1px dashed #6b6453; text-align: center; font-weight: 600; }
+.pos-print dl > div, .pos-lines dd > div { display: flex; justify-content: space-between; gap: 12px; }
+.pos-lines dd { width: 100%; }
+.pos-print dd { overflow-wrap: anywhere; }
+.pos-print dl > div:not(.pos-lines) dd { text-align: right; }
+.pos-print dl > .pos-total { margin: 8px 0 6px; padding: 6px 0; border-block: 1px dashed #6b6453; font-size: 19px; font-weight: 600; }
+.pos-ready { margin-top: 12px; text-align: center; }
+.pos-ready svg { width: 78%; height: 44px; margin: 0 auto 8px; }
+.pos-ready strong { font-weight: 600; text-transform: uppercase; }
+.pos-ready p { font-size: 13px; line-height: 1.4; }
+
+.pos-printer { position: absolute; inset: auto 0 0; height: var(--body); }
+.pos-lip {
+  position: absolute; z-index: 1; inset: 0 3% auto; height: 13px; border-radius: 5px 5px 0 0; background: var(--brass);
+  mask: conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) 0 0 / 8px 5px repeat-x, linear-gradient(#000 0 0) 0 4px / 100% 100% no-repeat;
+}
+.pos-face {
+  position: absolute; z-index: 2; inset: 10px 0 0; display: flex; flex-direction: column; justify-content: space-between; padding: 18px 24px 16px;
+  border-radius: 16px 16px 26px 26px;
+  background:
+    linear-gradient(90deg, #0006, #0000 9% 91%, #0006),
+    linear-gradient(#44462f, #2c2d1f 24%, #1f2016 78%, #101109);
+  box-shadow: inset 0 1px 0 #ffffff47, inset 0 -2px 0 #000, 0 20px 22px -6px #000c, 0 5px 5px #0009;
+}
+.pos-face::after { content: ""; position: absolute; inset: auto 24px 62px; height: 2px; background: linear-gradient(90deg, #8a5c22, #ffe0a0 40%, #b5803a); }
+.pos-lcd {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 46px; padding: 0 14px; border-radius: 8px;
+  background: linear-gradient(#151a08, #20270e); color: #d7e88b; box-shadow: inset 0 2px 7px #000, 0 1px 0 #ffffff24;
+  font: 400 15px 'IBM Plex Mono', ui-monospace, monospace; text-shadow: 0 0 9px #c8e05a80; white-space: nowrap;
+}
+.pos-lcd b { font-size: 23px; font-weight: 600; }
+.pos-controls { display: flex; align-items: center; gap: 14px; }
+.pos-badge { padding: 0 5px; border: 1.5px solid; color: #e2b566; font: 700 18px/1.25 var(--font-display); }
+.pos-controls button { min-height: 44px; margin-left: auto; padding: 0 16px; font: 600 15px var(--font-display); color: var(--cream); cursor: pointer; }
+.pos-controls button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pos-controls button:disabled { color: #a39c87; cursor: default; text-decoration: none; }
+.pos-led { width: 10px; height: 10px; border-radius: 50%; background: #a8d65c; box-shadow: 0 0 9px #a8d65c, inset 0 1px 1px #fff9; }
+[data-printing] .pos-led { background: #ffb950; box-shadow: 0 0 11px #ffb950; animation: pos-blink .22s steps(2, jump-none) infinite alternate; }
+@keyframes pos-blink { to { opacity: .25; } }
+
+/* Torn copy: ends where the printing ends */
+.pos-torn { pointer-events: none; }
+.pos-torn::after { display: none; }
+
+/* Large screens: everything steps up together. */
+@media (min-width: 1500px) and (min-height: 821px) {
+  .pos { --body: 190px; --counter: 66px; padding-top: 94px; }
+  .pos-steps { margin-bottom: 10px; }
+  .pos-hint { margin-bottom: 8px; }
+  .pos-layout > div { padding-bottom: calc(var(--counter) + 16px); }
+  .pos-station { margin-bottom: 18px; }
+  .pos-layout { max-width: 1640px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 4%; }
+  .pos-steps button { font-size: 19px; }
+  .pos-steps span { font-size: 15px; }
+  .pos-hint { font-size: 17px; }
+  .pos-cap { min-height: 164px; padding: 94px 20px 14px; }
+  .pos-cap img { width: 108px; height: 108px; top: -6px; right: 6px; }
+  .pos-cap strong { font-size: 24px; }
+  .pos-rate { font-size: 18px; }
+  .pos-tick { width: 28px; height: 28px; }
+  .pos-go, .pos-ghost { min-height: 58px; padding-inline: 32px; font-size: 20px; }
+  .pos-month h4 { font-size: 23px; }
+  .pos-day { height: 46px; font-size: 17px; }
+  .pos-slots button { min-height: 48px; font-size: 17px; }
+  .pos-panel > p, .pos-label { font-size: 16px; }
+  .pos-input { padding-block: 14px; font-size: 18px; }
+  .pos-station { max-width: 600px; }
+  .pos-paper { font-size: 19px; }
+  .pos-print { padding: 30px 26px 22px; }
+  .pos-brand { font-size: 24px; }
+  .pos-print dl > .pos-total { font-size: 24px; }
+  .pos-ready p { font-size: 16px; }
+  .pos-face { padding: 22px 30px 18px; }
+  .pos-face::after { inset: auto 30px 68px; }
+  .pos-lcd { height: 60px; padding-inline: 18px; font-size: 19px; }
+  .pos-lcd b { font-size: 31px; }
+  .pos-badge { font-size: 23px; }
+  .pos-controls button { font-size: 18px; }
+}
+/* Short laptops: the keys and the printer must share one screen. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .pos { --counter: 66px; --station: 480px; padding-top: 94px; }
+  .pos h2 { font-size: 2.7rem !important; }
+  .pos header { margin-bottom: 8px; }
+  .pos header [data-booking-reveal=eyebrow] { margin-bottom: 8px; }
+  .pos-steps { margin-bottom: 12px; }
+  .pos-hint { position: absolute; clip-path: inset(50%); }
+  .pos-cap strong { font-size: 18px; }
+  .pos-rate { font-size: 15px; }
+  .pos-cap { min-height: 106px; padding: 54px 14px 10px; }
+  .pos-cap img { width: 64px; height: 64px; top: -2px; }
+  .pos-actions { margin-top: 14px; }
+  .pos-layout > div { padding-bottom: calc(var(--counter) + 12px); }
+  .pos-station { margin-bottom: 16px; }
+}
+@media (max-width: 1023px) {
+  .pos { padding-top: 104px; }
+  .pos-layout { grid-template-columns: minmax(0, 1fr); gap: 30px; max-width: 740px; }
+  .pos-layout > div { padding-bottom: 0; }
+  /* The stage grows with the ticket instead of reserving its longest length. */
+  .pos-station { height: calc(var(--ticket, 200px) + var(--body) + 40px); transition: height .3s; }
+}
+@media (max-width: 640px) {
+  .pos-keys { grid-template-columns: 1fr 1fr; gap: 9px; padding: 9px; }
+  .pos-cap { min-height: 126px; padding: 72px 11px 10px; }
+  .pos-cap img { width: 82px; height: 82px; top: -4px; }
+  .pos-cap strong { font-size: 16px; }
+  .pos-rate { font-size: 14px; }
+  .pos-paper { font-size: 14.5px; }
+  .pos-steps { justify-content: space-between; gap: 4px 10px; }
+  .pos-steps button { gap: 6px; font-size: 15px; }
+  .pos-when, .pos-fields { grid-template-columns: minmax(0, 1fr); }
+  .pos-form { padding: 18px; }
+  .pos-actions > * { flex: 1 1 auto; }
+  .pos-feed { left: 9%; width: 82%; }
+  .pos-face { padding-inline: 16px; }
+  .pos-lcd { font-size: 13px; }
+}

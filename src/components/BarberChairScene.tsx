@@ -1,3 +1,4 @@
+import type { Haircut } from './hero-3d/Hairstyles';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -12,11 +13,13 @@ import { createHeroSalonEnvironment } from './hero-3d/HeroSalonEnvironment';
 import {
   ChairViewPreset,
   computeTargetChairPose,
-  dampValue,
+  createMotionFollower,
   BASE_CHAIR_ROT_Y,
 } from '../utils/heroKinematics';
 
 export interface BarberChairSceneProps {
+  haircut: Haircut;
+  swivel: React.RefObject<number>;
   pointerX: number;
   pointerY: number;
   scrollProgress: number;
@@ -26,9 +29,10 @@ export interface BarberChairSceneProps {
   glbModelUrl?: string;
 }
 
-const _lookTarget = new THREE.Vector3(-1.04, 1.16, -0.18);
 
 export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
+  haircut,
+  swivel,
   pointerX,
   pointerY,
   scrollProgress,
@@ -41,6 +45,7 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
   const [webglSupported, setWebglSupported] = useState<boolean>(true);
 
   const liveParamsRef = useRef({
+    haircut,
     pointerX,
     pointerY,
     scrollProgress,
@@ -50,13 +55,14 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
   });
 
   useEffect(() => {
+    liveParamsRef.current.haircut = haircut;
     liveParamsRef.current.pointerX = pointerX;
     liveParamsRef.current.pointerY = pointerY;
     liveParamsRef.current.scrollProgress = scrollProgress;
     liveParamsRef.current.entranceProgress = entranceProgress;
     liveParamsRef.current.activePreset = activePreset;
     liveParamsRef.current.isMobile = isMobile;
-  }, [pointerX, pointerY, scrollProgress, entranceProgress, activePreset, isMobile]);
+  }, [haircut, pointerX, pointerY, scrollProgress, entranceProgress, activePreset, isMobile]);
 
   useEffect(() => {
     const container = canvasMountRef.current;
@@ -64,6 +70,7 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
 
     // 1. Software-WebGL detection & WebGL2 capability probe
     let isSoftwareGl = false;
+    let supportsBloom = false;
     try {
       const probeCanvas = document.createElement('canvas');
       const gl =
@@ -77,6 +84,8 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
       const gpu = String(gl.getParameter(param));
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      // The desktop bloom pass produces a blank frame on Intel HD Graphics 530.
+      supportsBloom = !isSoftwareGl && !/Intel.*HD Graphics 530\b/i.test(gpu);
     } catch {
       setWebglSupported(false);
       return;
@@ -131,13 +140,11 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
       isMobile: isMobileViewport,
       preset: 'signature',
     });
-    camera.position.set(initialPose.cameraX, initialPose.cameraY, initialPose.cameraZ);
-    _lookTarget.set(
-      initialPose.lookTargetX,
-      initialPose.lookTargetY,
-      initialPose.lookTargetZ
-    );
-    camera.lookAt(_lookTarget);
+    const frameStudio = (pose: typeof initialPose) => {
+      camera.position.set(pose.cameraX, pose.cameraY, pose.cameraZ);
+      camera.lookAt(pose.lookTargetX, pose.lookTargetY, pose.lookTargetZ);
+    };
+    frameStudio(initialPose);
 
     // 3. Build Lighting, Luxury Platform/Marble Floor, Architectural Studio & Barber Chair
     const studioLighting = createStudioLighting(
@@ -146,11 +153,7 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
       isSoftwareGl,
       isMobileViewport
     );
-    const platformAndFloor = createHeroPlatformAndFloor(
-      renderer,
-      isSoftwareGl,
-      isMobileViewport
-    );
+    const platformAndFloor = createHeroPlatformAndFloor(renderer, isSoftwareGl);
     scene.add(platformAndFloor.group);
 
     const salonEnvironment = createHeroSalonEnvironment(
@@ -159,6 +162,7 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
       isMobileViewport
     );
     scene.add(salonEnvironment.group);
+    salonEnvironment.resize(camera.aspect, window.innerWidth < 1024);
 
     let isDisposed = false;
     let composer: EffectComposer | null = null;
@@ -197,7 +201,7 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
     }
 
     // 4. Controlled Selective Bloom Composer (Desktop Hardware GPUs Only)
-    if (!isSoftwareGl && !isMobileViewport) {
+    if (supportsBloom && !isMobileViewport) {
       composer = new EffectComposer(renderer);
       const renderPass = new RenderPass(scene, camera);
       composer.addPass(renderPass);
@@ -232,8 +236,15 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
       if (!container || isDisposed) return;
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
-      camera.aspect = w / h;
+      // Match the wide-screen copy offset without moving the canvas or changing perspective.
+      const shift = Math.min(w * 0.05, Math.max(0, w * 0.12 - 192));
+      camera.setViewOffset(w, h, shift, 0, w, h);
+      frameStudio(computeTargetChairPose({
+        ...liveParamsRef.current,
+        isMobile: window.innerWidth < 1024,
+      }));
       camera.updateProjectionMatrix();
+      salonEnvironment.resize(camera.aspect, window.innerWidth < 1024);
       renderer.setSize(w, h);
       if (composer) {
         composer.setSize(w, h);
@@ -251,23 +262,17 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
     window.addEventListener('resize', handleResize);
 
     // 7. Damped Kinematic State & Animation Loop
-    const currentPose = {
-      chairRotY: BASE_CHAIR_ROT_Y - 0.16,
-      chairRotX: 0,
-      cameraX: initialPose.cameraX,
-      cameraY: initialPose.cameraY,
-      cameraZ: initialPose.cameraZ + 0.35,
-      lookTargetX: initialPose.lookTargetX,
-      lookTargetY: initialPose.lookTargetY,
-      lookTargetZ: initialPose.lookTargetZ,
-      spotlightX: initialPose.spotlightX,
-      spotlightY: initialPose.spotlightY,
-      reclineAngle: 0.18,
-    };
-
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const rate = prefersReducedMotion ? 50 : 11;
+    const followYaw = createMotionFollower(BASE_CHAIR_ROT_Y - 0.16, prefersReducedMotion ? 50 : 10, 7.5);
+    const followRecline = createMotionFollower(0.18, rate);
+    const followX = createMotionFollower(0, rate);
+    const followY = createMotionFollower(0, rate);
+    const followLightX = createMotionFollower(initialPose.spotlightX, rate);
+    const followLightY = createMotionFollower(initialPose.spotlightY, rate);
 
     let frameId = 0;
     let lastTimeSec = performance.now() * 0.001;
@@ -336,59 +341,32 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
         scrollProgress: params.scrollProgress,
         isMobile: params.isMobile,
         preset: params.activePreset,
+        swivel: swivel.current,
       });
 
-      const dampLambda = prefersReducedMotion ? 25 : 6.2;
+      chairAssembly.chairGroup.rotation.y = followYaw(target.chairRotY, Math.min(dt, 0.05));
+      const reclineAngle = followRecline(target.reclineAngle, dt);
+      chairAssembly.reclinePivot.rotation.x = -reclineAngle;
 
-      currentPose.chairRotY = dampValue(currentPose.chairRotY, target.chairRotY, dampLambda, dt);
-      currentPose.chairRotX = dampValue(currentPose.chairRotX, target.chairRotX, dampLambda, dt);
-      currentPose.cameraX = dampValue(currentPose.cameraX, target.cameraX, dampLambda, dt);
-      currentPose.cameraY = dampValue(currentPose.cameraY, target.cameraY, dampLambda, dt);
-      currentPose.cameraZ = dampValue(currentPose.cameraZ, target.cameraZ, dampLambda, dt);
-      currentPose.lookTargetX = dampValue(currentPose.lookTargetX, target.lookTargetX, dampLambda, dt);
-      currentPose.lookTargetY = dampValue(currentPose.lookTargetY, target.lookTargetY, dampLambda, dt);
-      currentPose.lookTargetZ = dampValue(currentPose.lookTargetZ, target.lookTargetZ, dampLambda, dt);
-      currentPose.spotlightX = dampValue(currentPose.spotlightX, target.spotlightX, dampLambda, dt);
-      currentPose.spotlightY = dampValue(currentPose.spotlightY, target.spotlightY, dampLambda, dt);
-      currentPose.reclineAngle = dampValue(currentPose.reclineAngle, target.reclineAngle, dampLambda, dt);
-
-      // Apply smooth chair orientation & backrest recline
-      chairAssembly.chairGroup.rotation.y = currentPose.chairRotY;
-      chairAssembly.chairGroup.rotation.x = currentPose.chairRotX;
-      chairAssembly.reclinePivot.rotation.x = -currentPose.reclineAngle;
-
-      // Sync seated gentleman's spine, arms, hands, fingers & breathing with chair recline
       chairAssembly.clientRig.updatePose({
-        reclineAngle: currentPose.reclineAngle,
+        haircut: params.haircut,
+        reclineAngle,
         elapsed,
-        pointerX: params.pointerX,
-        pointerY: params.pointerY,
+        pointerX: followX(params.pointerX, dt),
+        pointerY: followY(params.pointerY, dt),
         reducedMotion: prefersReducedMotion,
       });
 
-      // Entrance reveal for lights, halo, LED rings, and environment animations
+      // Entrance reveal for the studio lights, mirror and contact shadow
       const entrance = Math.max(0.15, Math.min(1, params.entranceProgress));
       studioLighting.setReveal(entrance);
       platformAndFloor.setReveal(entrance);
       salonEnvironment.setReveal(entrance);
-      salonEnvironment.update(elapsed, params.pointerX, params.pointerY, prefersReducedMotion);
-
+      salonEnvironment.update(elapsed, prefersReducedMotion);
       // Subtle dynamic lighting response
       studioLighting.keySpotLight.position.x =
-        currentPose.spotlightX + (prefersReducedMotion ? 0 : Math.sin(elapsed * 0.6) * 0.08);
-      studioLighting.keySpotLight.position.y = currentPose.spotlightY;
-
-      camera.position.set(
-        currentPose.cameraX,
-        currentPose.cameraY,
-        currentPose.cameraZ + (1 - entrance) * 0.45
-      );
-      _lookTarget.set(
-        currentPose.lookTargetX,
-        currentPose.lookTargetY,
-        currentPose.lookTargetZ
-      );
-      camera.lookAt(_lookTarget);
+        followLightX(target.spotlightX, dt) + (prefersReducedMotion ? 0 : Math.sin(elapsed * 0.6) * 0.08);
+      studioLighting.keySpotLight.position.y = followLightY(target.spotlightY, dt);
 
       renderScene();
 
@@ -420,7 +398,7 @@ export const BarberChairScene: React.FC<BarberChairSceneProps> = ({
       chairAssembly.dispose();
       renderer.dispose();
     };
-  }, [glbModelUrl]);
+  }, [glbModelUrl, swivel]);
 
   if (!webglSupported) {
     return (
